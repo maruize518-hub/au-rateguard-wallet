@@ -1,0 +1,519 @@
+{
+  "schemaVersion": "2.1.0",
+  "lastUpdated": "2026-12-01",
+  "source": "AU RateGuard CDR Rules Engine (Verified Nov/Dec 2026)",
+  "rbaPassThrough": [
+    { "bankName": "AMP Bank", "product": "AMP Bank GO Save", "effectiveDate": "2026-11-09", "change": "+0.25% -> 5.75%", "url": "https://www.amp.com.au/about-amp/news/2026/november/AMP-Bank-changes-loan-and-savings-rates" },
+    { "bankName": "ubank", "product": "ubank Save", "effectiveDate": "2026-11-10", "change": "+0.25% -> 5.60% (6.50% intro)", "url": "https://www.ubank.com.au/help/current/everyday-banking/earning-interest/whats-my-current-save-account-interest-rate" },
+    { "bankName": "Suncorp", "product": "Growth Saver", "effectiveDate": "2026-11-12", "change": "-> 5.60%", "url": "https://www.suncorpbank.com.au/interest-rates/savings-accounts.html" },
+    { "bankName": "MyState", "product": "Bonus Saver", "effectiveDate": "2026-11-12", "change": "+0.25% -> 5.50%", "url": "https://mystate.com.au/important-information/notice-to-customers-changes-to-interest-rates-november-2026/" },
+    { "bankName": "Westpac", "product": "Westpac Life", "effectiveDate": "2026-11-13", "change": "+0.25% -> 5.50% (6.20% 18-40)", "url": "https://www.westpac.com.au/about-westpac/media/media-releases/2026/4-november/" },
+    { "bankName": "ING", "product": "Savings Booster / Maximiser", "effectiveDate": "2026-11-13", "change": "-> 6.50% intro / 6.00% Max", "url": "https://www.ing.com.au/rates-and-fees/interest-rate-announcement.html" },
+    { "bankName": "ANZ Plus", "product": "Growth Saver", "effectiveDate": "2026-11-13", "change": "+0.25% -> 5.60%", "url": "https://www.anz.com.au/newsroom/media/2026/november/anz-announces-changes-to-variable-home-loan-and-deposit-rates/" },
+    { "bankName": "CommBank", "product": "NetBank Saver / GoalSaver", "effectiveDate": "2026-11-13", "change": "-> 5.75% intro / 5.50% Goal", "url": "https://www.commbank.com.au/news/savings-rate-announcement.html" },
+    { "bankName": "Bankwest", "product": "Hero Saver", "effectiveDate": "2026-11-13", "change": "-> 5.50%", "url": "https://www.bankwest.com.au/rates/rates-announcement" },
+    { "bankName": "BOQ", "product": "Future Saver", "effectiveDate": "2026-11-13", "change": "+0.25% -> 6.25%", "url": "https://www.boq.com.au/about-us/media-centre/media-releases/2026/november-rba-decision" },
+    { "bankName": "St.George", "product": "Incentive Saver", "effectiveDate": "2026-11-13", "change": "+0.25% -> 5.65%", "url": "https://www.stgeorge.com.au/personal/bank-accounts/savings-accounts/incentive-saver" },
+    { "bankName": "Bendigo Bank", "product": "Reward Saver", "effectiveDate": "2026-11-23", "change": "Personal deposit update", "url": "https://www.bendigobank.com.au/personal/accounts/rates/" }
+  ],
+  "stopLossTargets": [
+    {
+      "id": "amp_go_save",
+      "bankName": "AMP Bank",
+      "accountName": "AMP Bank GO Save",
+      "rate": 5.75,
+      "cap": 50000,
+      "noteEn": "Zero monthly conditions up to $50k (5.25% from $50k–$250k)",
+      "noteZh": "$5万内完全零条件 5.75%（$5万–$25万为 5.25%）",
+      "officialUrl": "https://www.amp.com.au/personal-banking/everyday-money/amp-bank-go-save"
+    },
+    {
+      "id": "macquarie_savings",
+      "bankName": "Macquarie",
+      "accountName": "Macquarie Savings Account",
+      "rate": 5.50,
+      "cap": 250000,
+      "noteEn": "Zero monthly conditions up to $250k (5.30% from $250k–$2M)",
+      "noteZh": "$25万内完全零条件 5.50%（$25万–$200万为 5.30%）",
+      "officialUrl": "https://www.macquarie.com.au/everyday-banking/savings-account.html"
+    }
+  ],
+  "banks": [
+    {
+      "id": "westpac_life_spend_save",
+      "bankName": "Westpac",
+      "savingsAccount": "Westpac Life (18–40 Spend&Save)",
+      "everydayAccount": "Westpac Choice",
+      "brandColor": "#D5002B",
+      "brandAccent": "#1F1F24",
+      "cdrProductId": "WBC-LIFE-SPEND-SAVE",
+      "ageRange": "18–40",
+      "supportsJoint": false,
+      "isZeroHoop": false,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 6.20, "ongoingRate": 6.20, "baseRate": 0.10, "cap": 30000, "introMonths": 0 },
+      "monthlyRules": {
+        "growthRequired": 1, "growthExclInterest": true, "minDepositAud": 0, "zeroWithdrawals": false, "txnsRequired": 20,
+        "eligibleTxns": ["pos", "apple_pay", "online", "opal_transit"],
+        "excludedTxns": ["atm", "payid", "bpay", "eftpos_cashout", "direct_debit"],
+        "settlementCutoffDay": 26, "penaltyTiming": "current_month",
+        "summaryEn": "18–40yo single-holder only (no Joint). Grow balance + 20 settled Choice purchases (Opal counts; ATM/PayID/BPAY/Direct Debit excluded).",
+        "summaryZh": "限 18–40 岁个人账户（不支持联名 Joint）。月末净增（不含利息）+ Choice 20 笔已入账消费（Opal 乘车算；ATM/PayID/BPAY/自动扣款不算）。"
+      },
+      "welcomeBonus": {
+        "active": true, "newCustomerOnly": true, "rewardAud": 50, "minSpendAud": 50, "windowDays": 15, "requiresSettled": true, "hideAfterDayOrMet": true,
+        "descriptionEn": "New customer: Spend $50+ (settled) within 15 days to earn $50.",
+        "descriptionZh": "新户福利：开卡 15 天内有效消费满 $50（须已入账）领 $50 现金奖励。"
+      },
+      "officialUrl": "https://www.westpac.com.au/bank-accounts/savings-accounts/spend-save-ntb"
+    },
+    {
+      "id": "westpac_life_standard",
+      "bankName": "Westpac",
+      "savingsAccount": "Westpac Life (Standard)",
+      "everydayAccount": "Westpac Choice",
+      "brandColor": "#D5002B",
+      "brandAccent": "#3A1C24",
+      "cdrProductId": "WBC-LIFE-STD",
+      "ageRange": "All ages",
+      "supportsJoint": true,
+      "isZeroHoop": false,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 5.50, "ongoingRate": 5.50, "baseRate": 0.10, "cap": 0, "introMonths": 0 },
+      "monthlyRules": {
+        "growthRequired": 1, "growthExclInterest": true, "minDepositAud": 0, "zeroWithdrawals": false, "txnsRequired": 0,
+        "settlementCutoffDay": 27, "penaltyTiming": "current_month",
+        "summaryEn": "Grow balance by $0.01+ (excl. interest) by the 2nd-last business day.",
+        "summaryZh": "月末倒数第 2 个工作日前余额净增（不含利息）即可拿 5.50%，支持联名。"
+      },
+      "welcomeBonus": {
+        "active": true, "newCustomerOnly": true, "rewardAud": 50, "minSpendAud": 50, "windowDays": 15, "requiresSettled": true, "hideAfterDayOrMet": true,
+        "descriptionEn": "New customer: Spend $50+ (settled) within 15 days on Choice to earn $50.",
+        "descriptionZh": "新户福利：开卡 15 天内 Choice 消费满 $50（已入账）领 $50 奖励。"
+      },
+      "officialUrl": "https://www.westpac.com.au/bank-accounts/savings-accounts/life"
+    },
+    {
+      "id": "ing_savings_booster",
+      "bankName": "ING",
+      "savingsAccount": "ING Savings Booster",
+      "everydayAccount": "ING Orange Everyday",
+      "brandColor": "#FF6200",
+      "brandAccent": "#1C1C1E",
+      "cdrProductId": "ING-SAVINGS-BOOSTER",
+      "ageRange": "18+",
+      "supportsJoint": true,
+      "isZeroHoop": false,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 6.50, "ongoingRate": 5.90, "baseRate": 0.05, "cap": 500000, "introMonths": 4 },
+      "monthlyRules": {
+        "growthRequired": 100, "growthExclInterest": true, "minDepositAud": 0, "zeroWithdrawals": false, "txnsRequired": 0,
+        "settlementCutoffDay": 27, "penaltyTiming": "current_month",
+        "summaryEn": "Grow balance by $100+ each month (excl. interest) up to $500k. 6.50% for 4m, then 5.90%.",
+        "summaryZh": "每月余额净增 $100+（不含利息），上限 $50 万。前 4 个月迎新 6.50%，之后 5.90%。"
+      },
+      "welcomeBonus": null,
+      "officialUrl": "https://www.ing.com.au/savings/savings-booster.html"
+    },
+    {
+      "id": "ing_savings_maximiser",
+      "bankName": "ING",
+      "savingsAccount": "ING Savings Maximiser (Existing)",
+      "everydayAccount": "ING Orange Everyday",
+      "brandColor": "#FF6200",
+      "brandAccent": "#2C2C2E",
+      "cdrProductId": "ING-SAVINGS-MAX",
+      "ageRange": "18+",
+      "supportsJoint": true,
+      "isZeroHoop": false,
+      "closedToNewFrom": "2026-12-01",
+      "rates": { "maxRate": 6.00, "ongoingRate": 6.00, "baseRate": 0.01, "cap": 100000, "introMonths": 0 },
+      "monthlyRules": {
+        "growthRequired": 1, "growthExclInterest": true, "minDepositAud": 1000, "zeroWithdrawals": false, "txnsRequired": 5,
+        "settlementCutoffDay": 26, "penaltyTiming": "next_month",
+        "summaryEn": "Closed to new apps from 1 Dec 2026. Deposit $1,000+, grow excl. interest, & 5 settled txns. Unlocks NEXT month's bonus!",
+        "summaryZh": "2026-12-01 起停新申（老户可用）。外部转入 $1,000+、净增且消费 5 笔。注意：本月达标保的是【下个月】高息！"
+      },
+      "welcomeBonus": null,
+      "officialUrl": "https://www.ing.com.au/rates-and-fees/interest-rate-announcement.html"
+    },
+    {
+      "id": "ubank_save",
+      "bankName": "ubank",
+      "savingsAccount": "ubank Save",
+      "everydayAccount": "ubank Spend",
+      "brandColor": "#0A2540",
+      "brandAccent": "#00B67A",
+      "cdrProductId": "UBANK-SAVE",
+      "ageRange": "18+",
+      "supportsJoint": true,
+      "isZeroHoop": false,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 6.50, "ongoingRate": 5.60, "baseRate": 0.00, "cap": 1000000, "introMonths": 4 },
+      "monthlyRules": {
+        "growthRequired": 0, "growthExclInterest": false, "minDepositAud": 500, "zeroWithdrawals": false, "txnsRequired": 0,
+        "settlementCutoffDay": 27, "penaltyTiming": "current_month",
+        "summaryEn": "Deposit $500+ external each month. Withdrawals allowed anytime. 6.50% intro (4m) -> 5.60% ongoing.",
+        "summaryZh": "每月外部转入 $500+ 即可，可随时取款。前 4 个月迎新 6.50%，之后 5.60%。"
+      },
+      "welcomeBonus": null,
+      "officialUrl": "https://www.ubank.com.au/banking/savings-account"
+    },
+    {
+      "id": "boq_future_saver",
+      "bankName": "BOQ",
+      "savingsAccount": "BOQ Future Saver (14–35)",
+      "everydayAccount": "BOQ Everyday",
+      "brandColor": "#003B71",
+      "brandAccent": "#00A3E0",
+      "cdrProductId": "BOQ-FUTURE-SAVER",
+      "ageRange": "14–35",
+      "supportsJoint": false,
+      "isZeroHoop": false,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 6.25, "ongoingRate": 6.25, "baseRate": 0.05, "cap": 50000, "introMonths": 0 },
+      "monthlyRules": {
+        "growthRequired": 0, "growthExclInterest": false, "minDepositAud": 1000, "zeroWithdrawals": false, "txnsRequired": 5,
+        "settlementCutoffDay": 26, "penaltyTiming": "current_month",
+        "summaryEn": "Ages 14–35 single-holder only. Deposit $1,000+ & make 5 settled card purchases (cap $50k).",
+        "summaryZh": "限 14–35 岁个人账户。存入 $1,000+ 且月末前有 5 笔已入账消费（上限 $5 万）。"
+      },
+      "welcomeBonus": null,
+      "officialUrl": "https://www.boq.com.au/personal/bank-and-save/future-saver"
+    },
+    {
+      "id": "amp_go_save",
+      "bankName": "AMP Bank",
+      "savingsAccount": "AMP Bank GO Save",
+      "everydayAccount": "AMP GO Everyday",
+      "brandColor": "#0066B2",
+      "brandAccent": "#002B49",
+      "cdrProductId": "AMP-GO-SAVE",
+      "ageRange": "18+",
+      "supportsJoint": true,
+      "isZeroHoop": true,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 5.75, "ongoingRate": 5.75, "baseRate": 5.75, "cap": 50000, "introMonths": 0 },
+      "monthlyRules": {
+        "growthRequired": 0, "growthExclInterest": false, "minDepositAud": 0, "zeroWithdrawals": false, "txnsRequired": 0,
+        "settlementCutoffDay": 31, "penaltyTiming": "current_month",
+        "summaryEn": "Zero monthly conditions! 5.75% up to $50k (5.25% $50k–$250k). Ideal stop-loss safe haven.",
+        "summaryZh": "完全零门槛！$5万内 5.75%（$5万–$25万 5.25%），破功时最佳止损避风港。"
+      },
+      "welcomeBonus": null,
+      "officialUrl": "https://www.amp.com.au/personal-banking/everyday-money/amp-bank-go-save"
+    },
+    {
+      "id": "macquarie_savings",
+      "bankName": "Macquarie",
+      "savingsAccount": "Macquarie Savings Account",
+      "everydayAccount": "Macquarie Transaction",
+      "brandColor": "#1C1C1E",
+      "brandAccent": "#3A3A3C",
+      "cdrProductId": "MAC-SAVINGS",
+      "ageRange": "18+",
+      "supportsJoint": true,
+      "isZeroHoop": true,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 5.50, "ongoingRate": 5.50, "baseRate": 5.50, "cap": 250000, "introMonths": 0 },
+      "monthlyRules": {
+        "growthRequired": 0, "growthExclInterest": false, "minDepositAud": 0, "zeroWithdrawals": false, "txnsRequired": 0,
+        "settlementCutoffDay": 31, "penaltyTiming": "current_month",
+        "summaryEn": "Zero monthly hoops! 5.50% up to $250k (5.30% $250k–$2M).",
+        "summaryZh": "完全零条件！$25 万内 5.50%（$25万–$200万 5.30%）。"
+      },
+      "welcomeBonus": null,
+      "officialUrl": "https://www.macquarie.com.au/everyday-banking/savings-account.html"
+    },
+    {
+      "id": "bank_australia_bonus",
+      "bankName": "Bank Australia",
+      "savingsAccount": "Bonus Saver",
+      "everydayAccount": "Basic Access",
+      "brandColor": "#00693E",
+      "brandAccent": "#004225",
+      "cdrProductId": "BA-BONUS-SAVER",
+      "ageRange": "18+",
+      "supportsJoint": true,
+      "isZeroHoop": false,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 6.10, "ongoingRate": 6.10, "baseRate": 0.05, "cap": 100000, "introMonths": 0 },
+      "monthlyRules": {
+        "growthRequired": 0, "growthExclInterest": false, "minDepositAud": 100, "zeroWithdrawals": true, "txnsRequired": 0,
+        "settlementCutoffDay": 27, "penaltyTiming": "current_month",
+        "summaryEn": "Deposit $100+ and make ZERO withdrawals (cap $100k).",
+        "summaryZh": "每月存入 $100+ 且零取款（上限 $10 万），一旦取款当月奖励归零。"
+      },
+      "welcomeBonus": null,
+      "officialUrl": "https://www.bankaust.com.au/banking/savings-accounts"
+    },
+    {
+      "id": "stgeorge_incentive_saver",
+      "bankName": "St.George",
+      "savingsAccount": "Incentive Saver",
+      "everydayAccount": "Complete Freedom",
+      "brandColor": "#E3001B",
+      "brandAccent": "#242426",
+      "cdrProductId": "STG-INCENTIVE",
+      "ageRange": "18+",
+      "supportsJoint": true,
+      "isZeroHoop": false,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 5.65, "ongoingRate": 5.65, "baseRate": 0.01, "cap": 0, "introMonths": 0 },
+      "monthlyRules": {
+        "growthRequired": 50, "growthExclInterest": true, "minDepositAud": 0, "zeroWithdrawals": false, "txnsRequired": 0,
+        "settlementCutoffDay": 27, "penaltyTiming": "current_month",
+        "summaryEn": "Grow balance by $50+ each month (excl. interest).",
+        "summaryZh": "每月余额净增 $50+（不含利息）即可享 5.65%。"
+      },
+      "welcomeBonus": null,
+      "officialUrl": "https://www.stgeorge.com.au/personal/bank-accounts/savings-accounts/incentive-saver"
+    },
+    {
+      "id": "suncorp_growth_saver",
+      "bankName": "Suncorp",
+      "savingsAccount": "Growth Saver",
+      "everydayAccount": "Everyday Options",
+      "brandColor": "#00695C",
+      "brandAccent": "#003D33",
+      "cdrProductId": "SUN-GROWTH",
+      "ageRange": "18+",
+      "supportsJoint": true,
+      "isZeroHoop": false,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 5.60, "ongoingRate": 5.60, "baseRate": 0.10, "cap": 0, "introMonths": 0 },
+      "monthlyRules": {
+        "growthRequired": 200, "growthExclInterest": true, "minDepositAud": 0, "zeroWithdrawals": false, "txnsRequired": 0,
+        "settlementCutoffDay": 27, "penaltyTiming": "current_month",
+        "summaryEn": "Grow net balance by $200+ (excl. interest) & max 1 withdrawal per month.",
+        "summaryZh": "每月净增 $200+（不含利息）且最多允许取款 1 次。"
+      },
+      "welcomeBonus": null,
+      "officialUrl": "https://www.suncorpbank.com.au/interest-rates/savings-accounts.html"
+    },
+    {
+      "id": "anz_plus_growth",
+      "bankName": "ANZ Plus",
+      "savingsAccount": "ANZ Plus Growth Saver",
+      "everydayAccount": "ANZ Plus Everyday",
+      "brandColor": "#007DBA",
+      "brandAccent": "#004165",
+      "cdrProductId": "ANZ-PLUS-GROWTH",
+      "ageRange": "18+",
+      "supportsJoint": false,
+      "isZeroHoop": false,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 5.60, "ongoingRate": 5.60, "baseRate": 0.10, "cap": 5000000, "introMonths": 0 },
+      "monthlyRules": {
+        "growthRequired": 100, "growthExclInterest": true, "minDepositAud": 0, "zeroWithdrawals": false, "txnsRequired": 0,
+        "settlementCutoffDay": 27, "penaltyTiming": "current_month",
+        "summaryEn": "Grow balance by $100+ each month (excluding interest).",
+        "summaryZh": "每月 Growth Saver 余额净增 $100+（不含利息）。"
+      },
+      "welcomeBonus": null,
+      "officialUrl": "https://www.anz.com.au/plus/accounts/growth-saver/"
+    },
+    {
+      "id": "bankwest_hero_saver",
+      "bankName": "Bankwest",
+      "savingsAccount": "Hero Saver",
+      "everydayAccount": "Easy Transaction",
+      "brandColor": "#FF6A13",
+      "brandAccent": "#2B2B2E",
+      "cdrProductId": "BWA-HERO",
+      "ageRange": "18+",
+      "supportsJoint": true,
+      "isZeroHoop": false,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 5.50, "ongoingRate": 5.50, "baseRate": 0.10, "cap": 250000, "introMonths": 0 },
+      "monthlyRules": {
+        "growthRequired": 0, "growthExclInterest": false, "minDepositAud": 200, "zeroWithdrawals": true, "txnsRequired": 0,
+        "settlementCutoffDay": 27, "penaltyTiming": "current_month",
+        "summaryEn": "Deposit $200+ & ZERO withdrawals each month (cap $250k).",
+        "summaryZh": "每月存入 $200+ 且零取款（上限 $25 万）。"
+      },
+      "welcomeBonus": null,
+      "officialUrl": "https://www.bankwest.com.au/rates/savings-bank-rates"
+    },
+    {
+      "id": "mystate_hello_saver",
+      "bankName": "MyState Bank",
+      "savingsAccount": "Hello Saver",
+      "everydayAccount": "Glide Account",
+      "brandColor": "#00828A",
+      "brandAccent": "#00464B",
+      "cdrProductId": "MYS-HELLO",
+      "ageRange": "18+",
+      "supportsJoint": true,
+      "isZeroHoop": false,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 5.80, "ongoingRate": 5.50, "baseRate": 0.05, "cap": 500000, "introMonths": 4 },
+      "monthlyRules": {
+        "growthRequired": 0, "growthExclInterest": false, "minDepositAud": 0, "zeroWithdrawals": false, "txnsRequired": 0,
+        "settlementCutoffDay": 31, "penaltyTiming": "current_month",
+        "summaryEn": "5.80% unconditional intro rate for 4 months up to $500k, then 5.50%.",
+        "summaryZh": "前 4 个月无条件 5.80%（上限 $50 万），到期后 5.50%。"
+      },
+      "welcomeBonus": null,
+      "officialUrl": "https://mystate.com.au/bank-accounts/saving-accounts/hello-saver-account/"
+    },
+    {
+      "id": "mystate_bonus_saver",
+      "bankName": "MyState Bank",
+      "savingsAccount": "Bonus Saver",
+      "everydayAccount": "Glide Account",
+      "brandColor": "#00828A",
+      "brandAccent": "#1C2E30",
+      "cdrProductId": "MYS-BONUS",
+      "ageRange": "18+",
+      "supportsJoint": true,
+      "isZeroHoop": false,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 5.50, "ongoingRate": 5.50, "baseRate": 0.05, "cap": 500000, "introMonths": 0 },
+      "monthlyRules": {
+        "growthRequired": 0, "growthExclInterest": false, "minDepositAud": 20, "zeroWithdrawals": false, "txnsRequired": 5,
+        "settlementCutoffDay": 26, "penaltyTiming": "current_month",
+        "summaryEn": "Deposit $20+ & make 5 settled Glide card purchases (cap $500k).",
+        "summaryZh": "存入 $20+ 且 Glide 卡 5 笔已入账消费（上限 $50 万）。"
+      },
+      "welcomeBonus": null,
+      "officialUrl": "https://mystate.com.au/bank-accounts/saving-accounts/bonus-saver-account/"
+    },
+    {
+      "id": "commbank_netbank_saver",
+      "bankName": "CommBank",
+      "savingsAccount": "NetBank Saver",
+      "everydayAccount": "Smart Access",
+      "brandColor": "#FFCC00",
+      "brandAccent": "#1E1E1E",
+      "cdrProductId": "CBA-NETBANK-SAVER",
+      "ageRange": "18+",
+      "supportsJoint": true,
+      "isZeroHoop": false,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 5.75, "ongoingRate": 2.50, "baseRate": 2.50, "cap": 0, "introMonths": 5 },
+      "monthlyRules": {
+        "growthRequired": 0, "growthExclInterest": false, "minDepositAud": 0, "zeroWithdrawals": false, "txnsRequired": 0,
+        "settlementCutoffDay": 31, "penaltyTiming": "current_month",
+        "summaryEn": "5.75% unconditional intro rate for 5 months, then drops to 2.50%.",
+        "summaryZh": "前 5 个月无条件 5.75%，到期后骤降至 2.50%，到期务必换卡！"
+      },
+      "welcomeBonus": {
+        "active": true, "newCustomerOnly": true, "rewardAud": 40, "minSpendAud": 20, "windowDays": 30, "requiresSettled": true, "hideAfterDayOrMet": true,
+        "descriptionEn": "New Smart Access offer: Earn up to $40 cashback on eligible $20+ purchases.",
+        "descriptionZh": "新户 Smart Access 活动：单笔消费满 $20 享最高 $40 返现。"
+      },
+      "officialUrl": "https://www.commbank.com.au/banking/netbank-saver.html"
+    },
+    {
+      "id": "commbank_goalsaver",
+      "bankName": "CommBank",
+      "savingsAccount": "GoalSaver",
+      "everydayAccount": "Smart Access",
+      "brandColor": "#FFCC00",
+      "brandAccent": "#2C2C2E",
+      "cdrProductId": "CBA-GOALSAVER",
+      "ageRange": "18+",
+      "supportsJoint": true,
+      "isZeroHoop": false,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 5.50, "ongoingRate": 5.50, "baseRate": 0.10, "cap": 0, "introMonths": 0 },
+      "monthlyRules": {
+        "growthRequired": 1, "growthExclInterest": true, "minDepositAud": 0, "zeroWithdrawals": false, "txnsRequired": 0,
+        "settlementCutoffDay": 27, "penaltyTiming": "current_month",
+        "summaryEn": "Grow GoalSaver balance each month (excluding interest).",
+        "summaryZh": "每月 GoalSaver 余额净增（不含利息）即可享 5.50%。"
+      },
+      "welcomeBonus": null,
+      "officialUrl": "https://www.commbank.com.au/savings-accounts.html"
+    },
+    {
+      "id": "nab_reward_saver",
+      "bankName": "NAB",
+      "savingsAccount": "NAB Reward Saver",
+      "everydayAccount": "NAB Classic Banking",
+      "brandColor": "#C8102E",
+      "brandAccent": "#1C1C1E",
+      "cdrProductId": "NAB-REWARD-SAVER",
+      "ageRange": "18+",
+      "supportsJoint": true,
+      "isZeroHoop": false,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 5.50, "ongoingRate": 5.50, "baseRate": 0.25, "cap": 1000000, "introMonths": 0 },
+      "monthlyRules": {
+        "growthRequired": 0, "growthExclInterest": false, "minDepositAud": 1, "zeroWithdrawals": true, "txnsRequired": 0,
+        "settlementCutoffDay": 27, "penaltyTiming": "current_month",
+        "summaryEn": "Make at least 1 deposit and ZERO withdrawals before the last business day.",
+        "summaryZh": "每月至少存入 1 笔且零取款，取款即失当月奖励利息。"
+      },
+      "welcomeBonus": null,
+      "officialUrl": "https://www.nab.com.au/personal/bank-accounts/savings-accounts/nab-reward-saver"
+    },
+    {
+      "id": "rabobank_hisa",
+      "bankName": "Rabobank",
+      "savingsAccount": "High Interest Savings",
+      "everydayAccount": "External Linked Account",
+      "brandColor": "#FD6400",
+      "brandAccent": "#002B5C",
+      "cdrProductId": "RABO-HISA",
+      "ageRange": "18+",
+      "supportsJoint": true,
+      "isZeroHoop": false,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 6.40, "ongoingRate": 4.30, "baseRate": 4.30, "cap": 250000, "introMonths": 4 },
+      "monthlyRules": {
+        "growthRequired": 0, "growthExclInterest": false, "minDepositAud": 0, "zeroWithdrawals": false, "txnsRequired": 0,
+        "settlementCutoffDay": 31, "penaltyTiming": "current_month",
+        "summaryEn": "6.40% unconditional intro rate for 4 months up to $250k, then 4.30% ongoing.",
+        "summaryZh": "前 4 个月无条件 6.40%（上限 $25 万），到期降至 4.30%。"
+      },
+      "welcomeBonus": null,
+      "officialUrl": "https://www.rabobank.com.au/deposits/personal/high-interest-savings-account"
+    },
+    {
+      "id": "gsb_goal_saver",
+      "bankName": "Great Southern",
+      "savingsAccount": "Goal Saver (18–24)",
+      "everydayAccount": "Everyday Edge",
+      "brandColor": "#004F71",
+      "brandAccent": "#002A3A",
+      "cdrProductId": "GSB-GOAL-SAVER",
+      "ageRange": "18–24",
+      "supportsJoint": false,
+      "isZeroHoop": false,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 5.85, "ongoingRate": 5.85, "baseRate": 0.10, "cap": 50000, "introMonths": 0 },
+      "monthlyRules": {
+        "growthRequired": 0, "growthExclInterest": false, "minDepositAud": 500, "zeroWithdrawals": false, "txnsRequired": 5,
+        "settlementCutoffDay": 26, "penaltyTiming": "current_month",
+        "summaryEn": "Ages 18–24 single-holder only. Deposit $500+ & make 5 settled Everyday Edge purchases (cap $50k).",
+        "summaryZh": "限 18–24 岁个人账户。存入 $500+ 且 Everyday Edge 5 笔已入账消费（上限 $5 万）。"
+      },
+      "welcomeBonus": null,
+      "officialUrl": "https://www.greatsouthernbank.com.au/banking/savings-accounts/goal-saver"
+    },
+    {
+      "id": "up_saver",
+      "bankName": "Up Bank",
+      "savingsAccount": "Up Savers",
+      "everydayAccount": "Up Everyday",
+      "brandColor": "#FF7A64",
+      "brandAccent": "#1E1E24",
+      "cdrProductId": "UP-SAVER",
+      "ageRange": "16+",
+      "supportsJoint": true,
+      "isZeroHoop": false,
+      "closedToNewFrom": null,
+      "rates": { "maxRate": 5.85, "ongoingRate": 5.85, "baseRate": 0.00, "cap": 1000000, "introMonths": 0 },
+      "monthlyRules": {
+        "growthRequired": 0, "growthExclInterest": false, "minDepositAud": 0, "zeroWithdrawals": false, "txnsRequired": 5,
+        "settlementCutoffDay": 27, "penaltyTiming": "current_month",
+        "summaryEn": "Make 5 settled Up card purchases each month (up to $1M across Savers).",
+        "summaryZh": "每月用 Up 卡完成 5 笔已入账消费即可（上限 $100 万）。"
+      },
+      "welcomeBonus": null,
+      "officialUrl": "https://up.com.au/product-terms/"
+    }
+  ]
+}

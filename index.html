@@ -1,1479 +1,2050 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-Hans">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>RateGuard · 澳洲高息卡包</title>
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="RateGuard" />
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <title>AU RateGuard — Dual-Account Savings Wallet</title>
   <style>
     :root {
-      --ios-bg: #F2F2F7;
-      --ios-card: #FFFFFF;
-      --ios-label: #1C1C1E;
-      --ios-secondary: #636366;
-      --ios-separator: rgba(60, 60, 67, 0.12);
-      --ios-blue: #007AFF;
-      --ios-green: #34C759;
+      --bg: #F2F2F7;
+      --surface: #FFFFFF;
+      --surface-2: #F9F9FB;
+      --text: #1C1C1E;
+      --text-secondary: #6E6E73;
+      --text-tertiary: #8E8E93;
+      --blue: #007AFF;
+      --green: #34C759;
+      --orange: #FF9500;
+      --red: #FF3B30;
+      --separator: rgba(60, 60, 67, 0.12);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.04);
+      --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.14);
     }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
-      background-color: var(--ios-bg);
-      color: var(--ios-label);
       -webkit-font-smoothing: antialiased;
+      padding-bottom: calc(92px + env(safe-area-inset-bottom));
     }
 
-    /* Apple Wallet Vertical Stack (Fixed Order) */
-    .wallet-stack {
+    /* Frosted Glass Nav */
+    .nav-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(242, 242, 247, 0.82);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 0.5px solid var(--separator);
+      padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+    }
+
+    .nav-inner {
+      max-width: 680px;
+      margin: 0 auto;
       display: flex;
-      flex-direction: column;
       align-items: center;
-      padding: 8px 0 20px;
+      justify-content: space-between;
+      gap: 10px;
     }
 
-    .card-scene, .fan-card-wrap {
-      perspective: 1600px;
-      width: 100%;
-      max-width: 460px;
-      position: relative;
-      transition: margin-top 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s ease;
-    }
-    .card-scene:not(:first-child), .fan-card-wrap:not(:first-child) {
-      margin-top: -196px;
-    }
-    .card-scene.is-focused + .card-scene,
-    .fan-card-wrap.is-focused + .fan-card-wrap {
-      margin-top: 16px;
-    }
-    .card-scene:not(.is-focused):hover,
-    .fan-card-wrap:not(.is-focused):hover {
-      transform: translateY(-6px);
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
 
-    .card-flipper {
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(145deg, #0D261C, #1B4D38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #6EE7B7;
+      box-shadow: 0 2px 6px rgba(13, 38, 28, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 0.5px solid var(--separator);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pill-btn.pro-active {
+      background: #0D261C;
+      color: #6EE7B7;
+      border-color: transparent;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px 16px 24px;
+    }
+
+    /* Segmented Control */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: rgba(118, 118, 128, 0.12);
+      padding: 3px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    .seg-btn {
+      min-height: 36px;
+      border: none;
+      background: transparent;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Apple Card Titanium Hero */
+    .hero-card {
+      background: linear-gradient(145deg, #0C231A 0%, #153A2B 52%, #081812 100%);
+      color: #FFFFFF;
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 14px 32px rgba(10, 30, 22, 0.24);
       position: relative;
-      width: 100%;
-      min-height: 286px;
-      aspect-ratio: 1.586 / 1;
-      transform-style: preserve-3d;
-      transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+      margin-bottom: 18px;
+      border: 0.5px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      top: -40%;
+      right: -20%;
+      width: 240px;
+      height: 240px;
+      background: radial-gradient(circle, rgba(52, 199, 89, 0.18) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .hero-label {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.72);
+      font-weight: 500;
+    }
+
+    .hero-balance-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .hero-balance {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .icon-ghost {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 0.5px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.1);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
     }
-    .card-scene.is-flipped .card-flipper,
-    .fan-card-wrap.is-flipped .card-flipper {
+
+    .breakdown-toggle {
+      background: rgba(255, 255, 255, 0.12);
+      border: 0.5px solid rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .breakdown-drawer {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 0.5px solid rgba(255, 255, 255, 0.14);
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .breakdown-drawer.open {
+      display: flex;
+    }
+
+    .breakdown-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .rate-compare-bar {
+      margin-top: 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .rate-bar-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.78);
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #34C759, #6EE7B7);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .metric-box {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .metric-val {
+      font-size: 20px;
+      font-weight: 700;
+      color: #6EE7B7;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero-alerts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .hero-alert-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 149, 0, 0.22);
+      color: #FFD60A;
+      border: 0.5px solid rgba(255, 214, 10, 0.35);
+    }
+
+    .hero-alert-pill.danger {
+      background: rgba(255, 59, 48, 0.24);
+      color: #FF9F9A;
+      border-color: rgba(255, 159, 154, 0.4);
+    }
+
+    /* Toolbar above stack */
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 14px 2px 10px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .btn-primary-sm {
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: none;
+      background: var(--blue);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Simulation Bar (for testing day of month / CDR) */
+    .sim-strip {
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      border: 0.5px solid var(--separator);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .sim-strip select {
+      border: 0.5px solid var(--separator);
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Apple Pay Vertical Overlapping Stack */
+    .card-stack {
+      display: flex;
+      flex-direction: column;
+      padding-top: 4px;
+    }
+
+    .wallet-card-wrap {
+      perspective: 1400px;
+      transition: margin-top 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.25s ease;
+    }
+
+    .wallet-card-wrap:not(:first-child) {
+      margin-top: -110px;
+    }
+
+    .wallet-card-wrap.expanded {
+      margin-top: 12px !important;
+      margin-bottom: 14px;
+    }
+
+    .wallet-card-wrap.expanded + .wallet-card-wrap {
+      margin-top: 12px;
+    }
+
+    .wallet-card-inner {
+      position: relative;
+      width: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .wallet-card-wrap.flipped .wallet-card-inner {
       transform: rotateY(180deg);
     }
 
     .card-face {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
-      border-radius: 20px;
+      border-radius: 22px;
+      box-shadow: var(--shadow-card);
       overflow: hidden;
-      box-shadow:
-        0 18px 36px -12px rgba(0, 0, 0, 0.26),
-        0 4px 12px -2px rgba(0, 0, 0, 0.12),
-        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      border: 0.5px solid rgba(255, 255, 255, 0.22);
     }
-    .card-face-front { z-index: 2; }
-    .card-face-back {
+
+    .card-front {
+      color: #FFFFFF;
+      padding: 18px 18px 16px;
+      min-height: 174px;
+      cursor: pointer;
+    }
+
+    .card-back {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      min-height: 100%;
       transform: rotateY(180deg);
-      background: #FFFFFF;
-      border: 1px solid var(--ios-separator);
+      background: var(--surface);
+      color: var(--text);
+      padding: 18px;
+      border: 0.5px solid var(--separator);
     }
 
-    /* Understated Metallic EMV Chip */
-    .emv-chip {
-      width: 42px;
-      height: 30px;
-      border-radius: 6px;
-      background: linear-gradient(135deg, #F5E6B8 0%, #D9B45A 55%, #B88E32 100%);
-      border: 1px solid rgba(255, 255, 255, 0.45);
+    .wallet-card-wrap.flipped .card-front {
+      pointer-events: none;
+    }
+
+    .wallet-card-wrap.flipped .card-back {
       position: relative;
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55);
-    }
-    .emv-chip::before {
-      content: '';
-      position: absolute;
-      inset: 5px 8px;
-      border: 1px solid rgba(100, 70, 15, 0.38);
-      border-radius: 3px;
-    }
-    .emv-chip::after {
-      content: '';
-      position: absolute;
-      left: 0; right: 0; top: 50%;
-      height: 1px;
-      background: rgba(100, 70, 15, 0.28);
     }
 
-    @keyframes spinTuckToWallet {
-      0% { opacity: 1; transform: perspective(1000px) translate(0, 0) rotateY(0deg) scale(1); }
-      50% { opacity: 0.9; transform: perspective(1000px) translate(50px, -60px) rotateY(180deg) scale(0.7); }
-      100% { opacity: 0; transform: perspective(1000px) translate(180px, -220px) rotateY(360deg) scale(0.2); }
+    .wallet-card-wrap:not(.flipped) .card-back {
+      display: none;
     }
-    @keyframes walletBump {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.08); }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
     }
-    .spin-tuck { animation: spinTuckToWallet 0.62s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
-    .wallet-bump { animation: walletBump 0.4s ease; }
+
+    .bank-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .bank-name {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .holder-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      color: #FFFFFF;
+    }
+
+    .last4-tag {
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .rate-pill {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .rate-big {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      line-height: 1;
+    }
+
+    .rate-sub {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.8);
+      margin-top: 3px;
+    }
+
+    .dual-pair-label {
+      margin-top: 6px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.84);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .card-body-expanded {
+      margin-top: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .wallet-card-wrap.expanded .card-body-expanded {
+      display: flex;
+    }
+
+    .dual-summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mini-glass {
+      background: rgba(0, 0, 0, 0.22);
+      border: 0.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .mini-glass-label {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.74);
+    }
+
+    .mini-glass-val {
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Alert boxes inside card front */
+    .rule-banner {
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.42;
+      font-weight: 500;
+      background: rgba(0, 0, 0, 0.28);
+      border: 0.5px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .rule-banner.warn {
+      background: rgba(255, 149, 0, 0.28);
+      border-color: rgba(255, 214, 10, 0.45);
+      color: #FFF6D6;
+    }
+
+    .rule-banner.danger {
+      background: rgba(255, 59, 48, 0.34);
+      border-color: rgba(255, 159, 154, 0.5);
+      color: #FFE5E5;
+    }
+
+    .rule-banner.bonus {
+      background: rgba(52, 199, 89, 0.26);
+      border-color: rgba(110, 231, 183, 0.45);
+      color: #E8FFF1;
+    }
+
+    .card-actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .btn-glass {
+      flex: 1;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 0.5px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 12px;
+    }
+
+    .btn-glass.solid {
+      background: #FFFFFF;
+      color: #1C1C1E;
+      border-color: transparent;
+    }
+
+    /* Card Back Sections */
+    .back-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 0.5px solid var(--separator);
+      margin-bottom: 12px;
+    }
+
+    .zone-box {
+      background: var(--bg);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .zone-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-ios {
+      min-height: 42px;
+      padding: 0 14px;
+      border-radius: 11px;
+      border: none;
+      background: var(--blue);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .btn-ios.secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 0.5px solid var(--separator);
+    }
+
+    .btn-ios.danger {
+      background: rgba(255, 59, 48, 0.12);
+      color: var(--red);
+    }
+
+    .txn-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .txn-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      background: var(--surface);
+      padding: 8px 10px;
+      border-radius: 10px;
+    }
+
+    .badge-ok {
+      color: #1B7F37;
+      background: rgba(52, 199, 89, 0.15);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .badge-no {
+      color: var(--red);
+      background: rgba(255, 59, 48, 0.12);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .badge-pending {
+      color: #B25E00;
+      background: rgba(255, 149, 0, 0.18);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    /* Loss Calculator & Rates Table */
+    .panel {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      border: 0.5px solid var(--separator);
+      margin-bottom: 14px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .input-ios {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 0.5px solid var(--separator);
+      background: var(--bg);
+      padding: 0 14px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      gap: 12px;
+    }
+
+    .switch {
+      position: relative;
+      width: 50px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #E5E5EA;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      left: 2px;
+      top: 2px;
+      background: #FFFFFF;
+      border-radius: 50%;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--green);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    .rates-filter {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+
+    .chip {
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 0.5px solid var(--separator);
+      background: var(--surface);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--text);
+      color: #FFFFFF;
+      border-color: transparent;
+    }
+
+    .rate-row-card {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 14px;
+      border: 0.5px solid var(--separator);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 540px;
+      background: var(--surface);
+      border-radius: 24px;
+      padding: 20px;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .footer-legal {
+      max-width: 680px;
+      margin: 22px auto 0;
+      padding: 0 16px 24px;
+      font-size: 12px;
+      color: var(--text-tertiary);
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 8px;
+    }
+
+    .footer-links button {
+      background: none;
+      border: none;
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .hidden { display: none !important; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-
-  <!-- iOS Frosted Navigation Bar -->
-  <header class="sticky top-0 z-40 backdrop-blur-xl bg-[#F2F2F7]/85 border-b border-black/10">
-    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="text-xl font-bold tracking-tight text-[#1C1C1E] truncate">RateGuard</span>
+<body>
+  <nav class="nav-bar">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">AU RateGuard</div>
+          <div class="brand-sub" id="cdrSyncLabel">CDR Rules v2.0 · Local-First</div>
+        </div>
       </div>
-
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="tab-radar-btn" type="button" class="px-3.5 py-2 rounded-full bg-white text-[#1C1C1E] border border-black/10 text-sm font-semibold shadow-sm hover:bg-black/5 transition whitespace-nowrap"></button>
-        <button id="wallet-toggle-btn" type="button" class="px-4 py-2 rounded-full bg-[#1C1C1E] text-white text-sm font-semibold shadow-sm hover:opacity-90 transition flex items-center gap-1.5 whitespace-nowrap"></button>
-        <button id="lang-btn" type="button" class="px-3 py-2 rounded-full bg-white text-[#1C1C1E] border border-black/10 text-sm font-semibold shadow-sm hover:bg-black/5 transition whitespace-nowrap"></button>
+      <div class="nav-actions">
+        <button class="pill-btn" id="langBtn" onclick="toggleLang()">EN / 中文</button>
+        <button class="pill-btn" id="proPill" onclick="openProModal()">Pro</button>
       </div>
     </div>
-  </header>
+  </nav>
 
-  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-5 space-y-5">
+  <main class="container">
+    <div class="segmented" role="tablist">
+      <button class="seg-btn active" data-tab="wallet" onclick="switchTab('wallet')" id="tabWallet">双账户卡包</button>
+      <button class="seg-btn" data-tab="calc" onclick="switchTab('calc')" id="tabCalc">10秒算丢钱</button>
+      <button class="seg-btn" data-tab="rates" onclick="switchTab('rates')" id="tabRates">全澳利率</button>
+    </div>
 
-    <!-- MODULE 1: WALLET & TASKS -->
-    <section id="sec-cards" class="space-y-4">
-
-      <!-- Clean Apple-Style Daily Interest Summary Card -->
-      <div id="daily-interest-banner" class="bg-white rounded-2xl p-5 shadow-sm border border-black/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div id="lbl-daily-title" class="text-xs font-semibold uppercase tracking-wider text-[#636366]"></div>
-          <div class="flex items-baseline gap-1.5 mt-1">
-            <span id="val-daily-extra" class="text-3xl sm:text-4xl font-bold tracking-tight text-[#1C1C1E]"></span>
-            <span id="lbl-daily-perday" class="text-sm font-semibold text-[#34C759]"></span>
+    <!-- TAB 1: WALLET -->
+    <section id="viewWallet">
+      <!-- Apple Card Titanium Hero -->
+      <div class="hero-card">
+        <div class="hero-top">
+          <div>
+            <div class="hero-label" id="heroTotalLabel">当前监控总存款</div>
+            <div class="hero-balance-row">
+              <div class="hero-balance" id="heroTotalVal">$0</div>
+              <button class="icon-ghost" onclick="toggleHideBalances()" aria-label="Toggle privacy">
+                <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
           </div>
-          <div id="lbl-daily-vs" class="text-xs sm:text-sm text-[#636366] mt-1"></div>
+          <button class="breakdown-toggle" onclick="toggleBreakdown()" id="breakdownBtn">
+            <span id="breakdownBtnText">各卡明细</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
         </div>
-        <div class="flex items-center gap-3 shrink-0">
-          <div class="bg-[#F2F2F7] rounded-xl px-4 py-3 sm:text-right">
-            <div id="lbl-month-saved" class="text-xs font-semibold text-[#636366]"></div>
-            <div id="val-month-saved" class="text-2xl font-bold text-[#1C1C1E] mt-0.5"></div>
+
+        <div class="breakdown-drawer" id="breakdownDrawer"></div>
+
+        <div class="rate-compare-bar">
+          <div class="rate-bar-labels">
+            <span id="barBaseLabel">基础利率: $0/月</span>
+            <span id="barBonusLabel">满额高息: $0/月</span>
           </div>
-          <div class="bg-[#F2F2F7] rounded-xl px-4 py-3 sm:text-right">
-            <div id="lbl-annual-saved" class="text-xs font-semibold text-[#636366]"></div>
-            <div id="val-annual-saved" class="text-2xl font-bold text-[#34C759] mt-0.5"></div>
+          <div class="progress-track">
+            <div class="progress-fill" id="heroProgressFill" style="width: 0%"></div>
           </div>
         </div>
+
+        <div class="hero-metrics">
+          <div class="metric-box">
+            <div class="hero-label" id="heroMonthLabel">本月已保住利息</div>
+            <div class="metric-val" id="heroMonthVal">$0</div>
+          </div>
+          <div class="metric-box">
+            <div class="hero-label" id="heroYearLabel">预计全年多保住</div>
+            <div class="metric-val" id="heroYearVal">$0</div>
+          </div>
+        </div>
+
+        <div class="hero-alerts" id="heroAlerts"></div>
       </div>
 
-      <!-- Segmented Controls / Action Strip (Clean, Zero Emojis) -->
-      <div class="flex flex-wrap items-center justify-between gap-2.5">
-        <div>
-          <h2 id="lbl-stage-title" class="text-lg sm:text-xl font-bold tracking-tight text-[#1C1C1E]"></h2>
-          <p id="lbl-stage-sub" class="text-xs sm:text-sm text-[#636366] mt-0.5"></p>
-        </div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <button id="open-backup-btn" type="button" class="px-3.5 py-2.5 rounded-full bg-white hover:bg-black/5 border border-black/10 text-[#1C1C1E] text-sm font-semibold shadow-sm transition whitespace-nowrap"></button>
-          <button id="open-mode-btn" type="button" class="px-3.5 py-2.5 rounded-full bg-white hover:bg-black/5 border border-black/10 text-[#1C1C1E] text-sm font-semibold shadow-sm transition whitespace-nowrap"></button>
-          <button id="open-calc-btn" type="button" class="px-3.5 py-2.5 rounded-full bg-white hover:bg-black/5 border border-black/10 text-[#1C1C1E] text-sm font-semibold shadow-sm transition whitespace-nowrap"></button>
-          <button id="toggle-form-btn" type="button" class="px-4 py-2.5 rounded-full bg-[#007AFF] hover:opacity-90 text-white text-sm font-semibold shadow-sm transition whitespace-nowrap"></button>
-          <button id="reset-free-btn" type="button" class="px-3 py-2.5 rounded-full bg-black/5 hover:bg-black/10 text-[#636366] text-xs font-semibold transition whitespace-nowrap"></button>
-        </div>
+      <!-- Day-of-month rule simulator for testing Pending cutoff & lifecycle -->
+      <div class="sim-strip">
+        <span id="simLabel">规则引擎日期模拟（测试 Pending 截止日与新户生命周期）：</span>
+        <select id="simDaySelect" onchange="updateSimDay(this.value)">
+          <option value="auto">真实今日 / Today</option>
+          <option value="10">每月 10 号（安全期）</option>
+          <option value="26">每月 26 号（Pending 预警）</option>
+          <option value="29">每月 29 号（高危未入账）</option>
+        </select>
       </div>
 
-      <!-- Add Card Sheet -->
-      <form id="add-card-form" class="hidden max-w-[460px] mx-auto bg-white rounded-2xl p-5 shadow-md border border-black/10 space-y-4">
-        <div>
-          <label id="lbl-f-bank" class="block text-xs font-semibold text-[#636366] uppercase tracking-wider mb-1.5"></label>
-          <select id="inp-bank" class="w-full px-3.5 py-3 text-base border border-black/15 rounded-xl bg-[#F2F2F7] font-medium"></select>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label id="lbl-f-holder" class="block text-xs font-semibold text-[#636366] uppercase tracking-wider mb-1.5"></label>
-            <select id="inp-holder" class="w-full px-3 py-3 text-sm border border-black/15 rounded-xl bg-[#F2F2F7] font-semibold">
-              <option value="self" id="opt-h-self"></option>
-              <option value="partner" id="opt-h-partner"></option>
-              <option value="joint" id="opt-h-joint"></option>
-            </select>
-          </div>
-          <div>
-            <label id="lbl-f-nick" class="block text-xs font-semibold text-[#636366] uppercase tracking-wider mb-1.5"></label>
-            <input id="inp-nickname" type="text" maxlength="20" class="w-full px-3.5 py-3 text-base border border-black/15 rounded-xl bg-[#F2F2F7]" />
-          </div>
-          <div>
-            <label id="lbl-f-last4" class="block text-xs font-semibold text-[#636366] uppercase tracking-wider mb-1.5"></label>
-            <input id="inp-last4" type="text" maxlength="4" pattern="[0-9]*" inputmode="numeric" class="w-full px-3.5 py-3 text-base border border-black/15 rounded-xl bg-[#F2F2F7] font-mono" />
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label id="lbl-f-bal" class="block text-xs font-semibold text-[#636366] uppercase tracking-wider mb-1.5"></label>
-            <input id="inp-last-bal" type="number" min="0" step="100" value="50000" class="w-full px-3.5 py-3 text-base border border-black/15 rounded-xl bg-[#F2F2F7] font-semibold" required />
-          </div>
-          <div>
-            <label id="lbl-f-date" class="block text-xs font-semibold text-[#636366] uppercase tracking-wider mb-1.5"></label>
-            <input id="inp-open-date" type="date" class="w-full px-3.5 py-3 text-sm border border-black/15 rounded-xl bg-[#F2F2F7]" required />
-            <label class="mt-2 flex items-center gap-2 text-xs font-medium text-[#636366] cursor-pointer">
-              <input id="inp-forgot-date" type="checkbox" class="w-4 h-4 accent-[#007AFF]" />
-              <span id="lbl-forgot-date"></span>
-            </label>
-          </div>
-        </div>
-        <button type="submit" id="btn-add-submit" class="w-full py-3.5 rounded-xl bg-[#007AFF] hover:opacity-90 text-white text-base font-semibold transition"></button>
-      </form>
-
-      <!-- TASK MODE STACK -->
-      <div id="task-mode-stage">
-        <div id="card-carousel" class="wallet-stack"></div>
+      <div class="section-header">
+        <div class="section-title" id="stackTitle">我的双账户卡组</div>
+        <button class="btn-primary-sm" onclick="openAddModal()" id="addCardBtn">+ 添加银行卡组</button>
       </div>
 
-      <!-- FULL WALLET STACK -->
-      <div id="wallet-mode-stage" class="hidden space-y-3">
-        <div class="max-w-[460px] mx-auto flex items-center justify-between px-1">
-          <span id="lbl-fan-hint" class="text-xs sm:text-sm font-medium text-[#636366]"></span>
-          <button id="exit-wallet-btn" type="button" class="text-sm font-semibold text-[#007AFF] hover:opacity-80"></button>
-        </div>
-        <div id="wallet-fan-track" class="wallet-stack"></div>
-      </div>
-
+      <div class="card-stack" id="cardStack"></div>
     </section>
 
-    <!-- MODULE 2: BANK RATES & OFFICIAL LINKS -->
-    <section id="sec-radar" class="hidden space-y-4">
-      <div class="flex items-center justify-between gap-3">
-        <div>
-          <h2 id="lbl-offers-title" class="text-xl sm:text-2xl font-bold tracking-tight text-[#1C1C1E]"></h2>
-          <p id="lbl-offers-sub" class="text-sm text-[#636366] mt-0.5"></p>
+    <!-- TAB 2: 10-SECOND LOSS CALCULATOR -->
+    <section id="viewCalc" class="hidden">
+      <div class="panel">
+        <h2 style="margin:0 0 6px; font-size:20px;" id="calcHeading">10 秒算清白丢了多少利息</h2>
+        <p style="margin:0 0 16px; font-size:13px; color:var(--text-secondary);" id="calcSub">对比当前银行与全澳最高高息账户，支持房贷 Offset 税后等效换算。</p>
+
+        <div class="field">
+          <label id="calcBalLabel">存款金额 (AUD)</label>
+          <input type="number" class="input-ios" id="calcBalance" value="50000" min="0" step="1000" oninput="renderCalc()" />
         </div>
-        <button id="back-to-cards-btn" type="button" class="px-4 py-2 rounded-full bg-[#007AFF] text-white text-sm font-semibold shrink-0 whitespace-nowrap"></button>
-      </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <input id="offer-search" type="text" class="flex-1 min-w-[200px] px-4 py-2.5 text-base border border-black/10 rounded-xl bg-white shadow-sm" />
-        <button type="button" data-ofilter="all" class="ofilter-btn px-4 py-2.5 rounded-full text-sm font-semibold"></button>
-        <button type="button" data-ofilter="nohoop" class="ofilter-btn px-4 py-2.5 rounded-full text-sm font-semibold"></button>
-        <button type="button" data-ofilter="big4" class="ofilter-btn px-4 py-2.5 rounded-full text-sm font-semibold"></button>
-      </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="field">
+            <label id="calcCurLabel">当前实际利率 (%)</label>
+            <input type="number" class="input-ios" id="calcCurRate" value="0.10" step="0.05" oninput="renderCalc()" />
+          </div>
+          <div class="field">
+            <label id="calcTargetLabel">目标高息利率 (%)</label>
+            <input type="number" class="input-ios" id="calcTargetRate" value="6.20" step="0.05" oninput="renderCalc()" />
+          </div>
+        </div>
 
-      <div id="offers-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        <div class="toggle-row">
+          <div>
+            <div style="font-size:14px; font-weight:600;" id="offsetToggleTitle">我有房贷 Offset 对冲账户</div>
+            <div style="font-size:12px; color:var(--text-secondary);" id="offsetToggleSub">Offset 省下的房贷利息免税（按 32% 税率折算税前收益）</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="calcOffsetToggle" onchange="renderCalc()" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div id="offsetRateBox" class="field hidden">
+          <label id="offsetRateLabel">房贷利率 (% p.a.)</label>
+          <input type="number" class="input-ios" id="calcMortgageRate" value="6.10" step="0.05" oninput="renderCalc()" />
+        </div>
+
+        <div class="zone-box" style="margin-top:12px;">
+          <div style="font-size:13px; color:var(--text-secondary);" id="calcResultLabel">每年白白少赚</div>
+          <div style="font-size:30px; font-weight:800; color:var(--red); margin:4px 0;" id="calcLossYear">$3,050 / 年</div>
+          <div style="font-size:13px; color:var(--text-secondary);" id="calcLossDetail">每月约少赚 $254 · 若因未达标跌回基础利率，损失将立即发生。</div>
+        </div>
+      </div>
     </section>
 
+    <!-- TAB 3: ALL AU RATES -->
+    <section id="viewRates" class="hidden">
+      <div class="panel" style="margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="font-size:15px;" id="rbaCalTitle">RBA 调息生效日历（2026年11月 +0.25%）</strong>
+          <span style="font-size:12px; color:var(--text-secondary);">Effective Dates</span>
+        </div>
+        <div id="rbaCalendarList" style="display:flex; flex-direction:column; gap:6px; font-size:12.5px;"></div>
+      </div>
+      <div class="rates-filter" id="ratesFilter">
+        <button class="chip active" onclick="setRateFilter('all', this)">全部账户 (21)</button>
+        <button class="chip" onclick="setRateFilter('zero', this)">零条件省心</button>
+        <button class="chip" onclick="setRateFilter('intro', this)">高息迎新期</button>
+        <button class="chip" onclick="setRateFilter('youth', this)">14–40岁高息</button>
+      </div>
+      <div id="ratesList"></div>
+    </section>
   </main>
 
-  <!-- BACKUP & FAMILY TRANSFER SHEET -->
-  <div id="backup-modal-overlay" class="fixed inset-0 z-50 hidden bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-[460px] max-h-[90vh] overflow-y-auto bg-white rounded-2xl p-6 shadow-2xl space-y-4">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <h3 id="lbl-backup-title" class="text-lg font-bold text-[#1C1C1E]"></h3>
-          <p id="lbl-backup-sub" class="text-xs sm:text-sm text-[#636366] mt-1 leading-relaxed"></p>
-        </div>
-        <button id="backup-close-btn" type="button" class="text-sm font-semibold text-[#007AFF] px-2 py-1"></button>
-      </div>
-      <button id="backup-export-btn" type="button" class="w-full py-3.5 rounded-xl bg-[#007AFF] hover:opacity-90 text-white text-base font-semibold transition"></button>
-      <div class="pt-3 border-t border-black/10 space-y-2">
-        <label id="lbl-backup-import" class="block text-xs font-semibold text-[#636366] uppercase tracking-wider"></label>
-        <textarea id="inp-backup-code" rows="3" class="w-full p-3 text-xs font-mono border border-black/15 rounded-xl bg-[#F2F2F7]"></textarea>
-        <button id="backup-import-btn" type="button" class="w-full py-3 rounded-xl bg-[#1C1C1E] hover:opacity-90 text-white text-sm font-semibold transition"></button>
-      </div>
+  <footer class="footer-legal">
+    <div class="footer-links">
+      <button onclick="openInfoModal('privacy')" id="linkPrivacy">隐私承诺 (Local-First)</button>
+      <button onclick="openInfoModal('terms')" id="linkTerms">使用条款</button>
+      <button onclick="openInfoModal('contact')" id="linkContact">联系支持</button>
     </div>
-  </div>
-
-  <!-- TRACKING MODE SHEET -->
-  <div id="mode-modal-overlay" class="fixed inset-0 z-50 hidden bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-[460px] max-h-[90vh] overflow-y-auto bg-white rounded-2xl p-6 shadow-2xl space-y-4">
-      <div>
-        <h3 id="lbl-mode-title" class="text-lg font-bold text-[#1C1C1E]"></h3>
-        <p id="lbl-mode-sub" class="text-xs sm:text-sm text-[#636366] mt-1"></p>
-      </div>
-      <div class="space-y-2.5">
-        <label class="block p-4 rounded-xl border-2 cursor-pointer transition" id="opt-mode-auto">
-          <div class="flex items-center gap-3">
-            <input type="radio" name="trackMode" value="auto" class="w-4 h-4 accent-[#007AFF]" />
-            <span id="lbl-mode-auto-t" class="text-sm sm:text-base font-semibold text-[#1C1C1E]"></span>
-          </div>
-          <div id="lbl-mode-auto-d" class="text-xs text-[#636366] mt-1.5 pl-7 leading-relaxed"></div>
-        </label>
-        <label class="block p-4 rounded-xl border-2 cursor-pointer transition" id="opt-mode-manual">
-          <div class="flex items-center gap-3">
-            <input type="radio" name="trackMode" value="manual" class="w-4 h-4 accent-[#007AFF]" />
-            <span id="lbl-mode-manual-t" class="text-sm sm:text-base font-semibold text-[#1C1C1E]"></span>
-          </div>
-          <div id="lbl-mode-manual-d" class="text-xs text-[#636366] mt-1.5 pl-7 leading-relaxed"></div>
-        </label>
-      </div>
-      <button id="mode-ics-btn" type="button" class="w-full py-3 rounded-xl bg-[#F2F2F7] hover:bg-black/5 text-[#007AFF] text-sm font-semibold transition"></button>
-      <button id="mode-save-btn" type="button" class="w-full py-3.5 rounded-xl bg-[#007AFF] hover:opacity-90 text-white text-base font-semibold transition"></button>
-    </div>
-  </div>
-
-  <!-- 10-SECOND LOSS CALCULATOR SHEET -->
-  <div id="calc-modal-overlay" class="fixed inset-0 z-50 hidden bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-[460px] max-h-[90vh] overflow-y-auto bg-white rounded-2xl p-6 shadow-2xl space-y-4">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <h3 id="lbl-calc-title" class="text-lg font-bold text-[#1C1C1E]"></h3>
-          <p id="lbl-calc-sub" class="text-xs sm:text-sm text-[#636366] mt-1"></p>
-        </div>
-        <button id="calc-close-btn" type="button" class="text-sm font-semibold text-[#007AFF] px-2 py-1"></button>
-      </div>
-      <div class="space-y-3">
-        <div>
-          <label id="lbl-calc-bank" class="block text-xs font-semibold text-[#636366] uppercase tracking-wider mb-1"></label>
-          <select id="calc-bank-sel" class="w-full px-3.5 py-3 text-base border border-black/15 rounded-xl font-medium bg-[#F2F2F7]"></select>
-        </div>
-        <div>
-          <label id="lbl-calc-bal" class="block text-xs font-semibold text-[#636366] uppercase tracking-wider mb-1"></label>
-          <input id="calc-bal-inp" type="number" min="0" step="1000" value="50000" class="w-full px-3.5 py-3 text-xl font-bold border border-black/15 rounded-xl bg-[#F2F2F7]" />
-        </div>
-      </div>
-      <label class="flex items-center gap-2.5 p-3 rounded-xl bg-[#F2F2F7] cursor-pointer">
-        <input id="calc-offset-chk" type="checkbox" class="w-4 h-4 accent-[#007AFF]" />
-        <span id="lbl-calc-offset" class="text-xs sm:text-sm font-semibold text-[#1C1C1E]"></span>
-      </label>
-      <div class="bg-[#FFF2F2] border border-[#FF3B30]/20 rounded-xl p-4 text-center space-y-1">
-        <div id="calc-res-prefix" class="text-xs font-semibold text-[#FF3B30]"></div>
-        <div id="calc-res-annual" class="text-3xl font-bold text-[#FF3B30]"></div>
-        <div id="calc-res-daily" class="text-sm font-semibold text-[#1C1C1E]"></div>
-      </div>
-      <div id="calc-offset-box" class="hidden bg-[#F2F2F7] border border-black/10 rounded-xl p-3.5 space-y-1">
-        <div id="lbl-offset-t" class="text-xs font-bold text-[#007AFF]"></div>
-        <div id="lbl-offset-d" class="text-xs text-[#636366] leading-relaxed"></div>
-      </div>
-      <button id="calc-cta-btn" type="button" class="w-full py-3.5 rounded-xl bg-[#007AFF] hover:opacity-90 text-white text-base font-semibold transition"></button>
-    </div>
-  </div>
-
-  <!-- $19.90/YR PAYWALL SHEET -->
-  <div id="paywall-overlay" class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-[460px] max-h-[90vh] overflow-y-auto bg-[#1C1C1E] text-white rounded-2xl p-6 shadow-2xl space-y-4">
-      <h3 id="lbl-pay-title" class="text-xl font-bold text-white"></h3>
-      <p id="lbl-pay-sub" class="text-sm text-white/80"></p>
-      <div id="lbl-pay-value" class="bg-white/10 rounded-xl p-4 text-sm font-semibold text-[#34C759]"></div>
-      <div id="lbl-pay-bullets" class="text-sm text-white/85 space-y-1.5 leading-relaxed"></div>
-      <button id="pay-unlock-btn" type="button" class="w-full py-3.5 rounded-xl bg-[#34C759] hover:opacity-90 text-[#1C1C1E] text-base font-bold transition"></button>
-      <div class="pt-3 border-t border-white/15 space-y-2">
-        <div id="lbl-restore-title" class="text-xs font-medium text-white/70"></div>
-        <div class="flex gap-2">
-          <input id="inp-restore-email" type="email" class="flex-1 px-3 py-2.5 rounded-xl bg-white/10 border border-white/20 text-sm text-white placeholder-white/40" />
-          <button id="btn-restore-pro" type="button" class="px-4 py-2.5 rounded-xl bg-white text-[#1C1C1E] text-sm font-semibold shrink-0"></button>
-        </div>
-      </div>
-      <button id="pay-later-btn" type="button" class="w-full py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white/80 text-sm font-semibold transition"></button>
-    </div>
-  </div>
-
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden bg-[#1C1C1E]/95 backdrop-blur-md text-white text-sm font-semibold px-5 py-3 rounded-full shadow-xl whitespace-nowrap"></div>
-
-  <!-- LEGAL / PRIVACY / REFUND SHEET -->
-  <div id="legal-modal-overlay" class="fixed inset-0 z-50 hidden bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-[480px] max-h-[90vh] overflow-y-auto bg-white rounded-2xl p-6 shadow-2xl space-y-4">
-      <div class="flex items-start justify-between gap-2">
-        <h3 id="lbl-legal-title" class="text-lg font-bold text-[#1C1C1E]"></h3>
-        <button id="legal-close-btn" type="button" class="text-sm font-semibold text-[#007AFF] px-2 py-1"></button>
-      </div>
-      <div id="lbl-legal-body" class="text-sm text-[#636366] leading-relaxed"></div>
-    </div>
-  </div>
-
-  <footer class="border-t border-black/10 bg-white/70 mt-8">
-    <div class="max-w-3xl mx-auto px-4 py-4 text-xs text-[#636366] space-y-2">
-      <div class="flex flex-wrap items-center gap-4 font-semibold text-[#007AFF]">
-        <button type="button" data-legal="privacy" id="btn-legal-privacy" class="hover:underline"></button>
-        <button type="button" data-legal="terms" id="btn-legal-terms" class="hover:underline"></button>
-        <button type="button" data-legal="contact" id="btn-legal-contact" class="hover:underline"></button>
-      </div>
-      <div class="flex flex-col sm:flex-row justify-between gap-1.5">
-        <span id="ftr-disc"></span>
-        <span id="ftr-ver"></span>
-      </div>
+    <div id="disclaimerText">
+      免责声明：AU RateGuard 仅提供澳洲公开储蓄利率整理与个人记账规则辅助，不构成任何金融建议（Not Financial Advice / Non-AFSL）。所有存款数字与交易记录均仅保存在您的设备本地，绝不收集真实卡号、BSB 或密码。
     </div>
   </footer>
 
+  <!-- ADD CARD MODAL -->
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title" id="addModalTitle">添加双账户银行卡组</div>
+        <button class="pill-btn" onclick="closeModal('addModal')">✕</button>
+      </div>
+      <div class="field">
+        <label id="lblSelectBank">选择澳洲银行产品（含储蓄户 + 消费户）</label>
+        <select class="input-ios" id="newBankId" onchange="onBankSelectChange()"></select>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="field">
+          <label id="lblNickname">卡片昵称</label>
+          <input type="text" class="input-ios" id="newNickname" placeholder="例如：家用主力卡" />
+        </div>
+        <div class="field">
+          <label id="lblLast4">账户尾号（选填 4 位）</label>
+          <input type="text" class="input-ios" id="newLast4" maxlength="4" inputmode="numeric" placeholder="8821" />
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="field">
+          <label id="lblHolder">持卡人标签</label>
+          <select class="input-ios" id="newHolder">
+            <option value="Self">本人 (Self)</option>
+            <option value="Partner">伴侣 (Partner)</option>
+            <option value="Joint">联名 (Joint)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label id="lblOpenDate">开卡日期（触发新户/迎新倒计时）</label>
+          <input type="date" class="input-ios" id="newOpenDate" />
+        </div>
+      </div>
+      <div class="field">
+        <label id="lblInitBal">储蓄账户当前余额 (AUD)</label>
+        <input type="number" class="input-ios" id="newBalance" value="25000" min="0" step="100" />
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div style="font-size:14px; font-weight:600;" id="lblIsNewCust">属于该行新客户（显示新户消费奖励）</div>
+          <div style="font-size:12px; color:var(--text-secondary);" id="lblIsNewCustSub">满足奖励或超期后将自动隐藏</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="newIsNewCustomer" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <button class="btn-ios" style="width:100%; margin-top:8px;" onclick="confirmAddCard()" id="btnConfirmAdd">确认添加到卡包</button>
+    </div>
+  </div>
+
+  <!-- LARGE DEPOSIT / WITHDRAW MODAL -->
+  <div class="modal-backdrop" id="balanceModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title" id="balModalTitle">储蓄账户大额存取</div>
+        <button class="pill-btn" onclick="closeModal('balanceModal')">✕</button>
+      </div>
+      <p style="font-size:13px; color:var(--text-secondary); margin:0 0 12px;" id="balModalSub">输入任意金额，一键存入、取出或校准最新余额（会自动校验净增长与破功规则）。</p>
+      <div class="field">
+        <label id="lblBalAmount">金额 (AUD)</label>
+        <input type="number" class="input-ios" id="balModalInput" placeholder="例如 5000" min="0" step="0.01" />
+      </div>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button class="btn-ios" style="flex:1; background:var(--green);" onclick="applyBalanceAction('deposit')">+ 存入此金额</button>
+        <button class="btn-ios" style="flex:1; background:var(--orange);" onclick="applyBalanceAction('withdraw')">- 取出消费</button>
+      </div>
+      <button class="btn-ios secondary" style="width:100%;" onclick="applyBalanceAction('set')">= 设为最新余额</button>
+    </div>
+  </div>
+
+  <!-- EVERYDAY TRANSACTION MODAL -->
+  <div class="modal-backdrop" id="txnModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title" id="txnModalTitle">记一笔日常消费（消费账户）</div>
+        <button class="pill-btn" onclick="closeModal('txnModal')">✕</button>
+      </div>
+      <div class="field">
+        <label id="lblTxnAmount">消费金额 (AUD，如买水 $4.20、吃饭 $18.50)</label>
+        <input type="number" class="input-ios" id="txnAmountInput" value="4.20" min="0.01" step="0.01" />
+      </div>
+      <div class="field">
+        <label id="lblTxnCat">交易类型（规则引擎自动过滤）</label>
+        <select class="input-ios" id="txnCategory">
+          <option value="apple_pay">Apple Pay / 实体卡刷卡（✅ 计入有效消费）</option>
+          <option value="opal_transit">Opal / 公交拍卡乘车（✅ 计入有效消费）</option>
+          <option value="online">网购消费（✅ 计入有效消费）</option>
+          <option value="payid">PayID / 银行转账（❌ 银行不计入，自动忽略）</option>
+          <option value="bpay">BPAY 缴费（❌ 银行不计入，自动忽略）</option>
+          <option value="atm">ATM 取现 / EFTPOS 纯取现（❌ 不计入）</option>
+          <option value="direct_debit">Direct Debit 自动扣款（❌ 不计入）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label id="lblTxnNote">备注（选填）</label>
+        <input type="text" class="input-ios" id="txnNote" placeholder="例如：Woolworths / Opal 地铁" />
+      </div>
+      <button class="btn-ios" style="width:100%;" onclick="confirmAddTxn()" id="btnConfirmTxn">记录这笔交易</button>
+    </div>
+  </div>
+
+  <!-- PRO / INFO MODAL -->
+  <div class="modal-backdrop" id="proModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title" id="proModalTitle">AU RateGuard Pro</div>
+        <button class="pill-btn" onclick="closeModal('proModal')">✕</button>
+      </div>
+      <p style="font-size:14px; line-height:1.55; color:var(--text-secondary); margin-top:0;" id="proModalDesc">
+        第 1 张双账户卡组永久免费；添加第 2 张及以上银行卡组仅需 <strong>$19.90 AUD / 年</strong>（解锁全家多卡监控、CDR 每日规则同步与破功止损提醒）。
+      </p>
+      <div class="btn-row" style="margin-bottom:14px;">
+        <button class="btn-ios" style="flex:1;" onclick="demoUnlockPro()" id="btnDemoUnlock">演示解锁 Pro（测试用）</button>
+      </div>
+      <div class="zone-box">
+        <div class="zone-title"><span>使用付款邮箱恢复 Pro</span></div>
+        <div style="display:flex; gap:8px;">
+          <input type="email" class="input-ios" id="restoreEmail" placeholder="name@example.com" />
+          <button class="btn-ios secondary" onclick="restoreProByEmail()">恢复</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="infoModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title" id="infoModalTitle">信息说明</div>
+        <button class="pill-btn" onclick="closeModal('infoModal')">✕</button>
+      </div>
+      <div id="infoModalBody" style="font-size:14px; line-height:1.6; color:var(--text-secondary);"></div>
+    </div>
+  </div>
+
   <script>
-    const I18N = {
-      zh: {
-        docTitle: 'RateGuard · 澳洲高息卡包',
-        tabRadar: '利率与开户',
-        backToCards: '返回卡包',
-        walletBtnOpen: '全部卡包',
-        walletBtnClose: '退出卡包',
-        langBtn: 'EN',
-        dailyTitle: '今日预计多赚利息（按日计息估算）',
-        dailyPerDay: '/ 天',
-        annualSavedLbl: '预计全年多保住',
-        fHolder: '账户归属',
-        holderSelf: '本人',
-        holderPartner: '配偶',
-        holderJoint: '联名',
-        restoreLbl: '已付费？输入付款邮箱恢复 Pro',
-        restorePh: 'name@example.com',
-        restoreBtn: '恢复',
-        toastRestored: '已通过邮箱验证恢复 Pro 会员',
-        toastBadEmail: '请输入有效的付款邮箱',
-        legalPrivacy: '隐私政策',
-        legalTerms: '服务条款与退款',
-        legalContact: '联系支持',
-        legalTitlePrivacy: '隐私政策（Privacy Policy）',
-        legalBodyPrivacy: '1. 本地优先架构：您的银行名称、别名、尾号、余额与刷卡记录 100% 保存在您自己的设备浏览器本地，绝不上传至任何服务器。<br><br>2. 零敏感凭证：本工具绝不向您索取真实银行卡号、BSB、网银密码或身份证明。<br><br>3. 付费凭证：若您订阅 Pro 服务，仅支付邮箱与订单状态由 Stripe 安全托管，用于跨设备恢复会员与开具收据。',
-        legalTitleTerms: '服务条款与退款说明（Terms & Refunds）',
-        legalBodyTerms: '1. 信息属性：本工具仅提供公开利率整理与本地利息估算，不构成任何个人理财建议（无 AFSL 金融牌照）。<br><br>2. 订阅计费：第 1 张主力卡永久免费；添加第 2 张及以上银行卡需开通 $19.90 AUD/年 Pro 服务，通过 Stripe 安全结账（支持 Apple Pay 与银行卡）。<br><br>3. 14 天无理由退款：付款后 14 天内如有任何不满意，可随时联系客服通过 Stripe 原路全额退回您的付款账户（3–5 个工作日到账）。',
-        legalTitleContact: '联系我们（Support）',
-        legalBodyContact: '• 客服与退款邮箱：请替换为您的正式联系邮箱（示例：support@yourdomain.com）<br>• 响应时间：澳洲工作日 24 小时内回复<br>• 合作与商务：欢迎澳洲持牌金融对比机构或房贷 Broker 联系。',
-        dailyMonthSaved: '本月累计多保住',
-        dailyVsBase: '基础利率对比',
-        stageTitleTasks: '本月待办任务',
-        stageSubTasks: '按顺序上下滑动，点击卡片原位展开，再点翻面',
-        stageTitleWallet: '全部银行卡',
-        stageSubWallet: '点击任意卡片展开，再点翻面查看余额',
-        fanHint: '点击展开，再点翻面',
-        exitWalletBtn: '返回任务',
-        backupBtn: '备份/恢复',
-        backupTitle: '卡包备份与家庭代管',
-        backupSub: '数据仅存本机。导出备份码后可发给父母微信/短信一键导入，或换手机防丢（含 Pro 状态）。',
-        backupExportBtn: '复制卡包备份码',
-        backupImportLbl: '粘贴备份码恢复卡包',
-        backupImportPh: '粘贴家人发来的 RG1:... 备份码',
-        backupImportBtn: '一键导入恢复',
-        toastCopiedBackup: '已复制备份码！可直接发给家人或存备忘录防丢',
-        toastImportedBackup: '卡包已成功恢复！',
-        toastBadBackup: '备份码格式无效，请检查后重试',
-        calNote: '不含利息本身',
-        offsetCheckLbl: '我有澳洲自住房贷（约 6.20% Offset 对冲账户）',
-        offsetResTitle: '对比房贷 Offset 免税省息',
-        offsetResDesc: '若按 30% 边际税率估算，6.20% 免税 Offset 等效于税前约 8.86% 存款利率，通常优于普通高息储蓄（仅供参考，非个人建议）。',
-        modeBtn: '记账方式',
-        calcBtn: '算算丢钱',
-        toggleFormOpen: '+ 添加卡',
-        toggleFormClose: '收起',
-        resetFreeBtn: '1张卡试用',
-        fBank: '银行产品',
-        fNick: '卡别名',
-        fNickPh: '例如：日常消费卡',
-        fLast4: '后四位（选填）',
-        fLast4Ph: '3104',
-        fBal: '上月结余 (AUD)',
-        fDate: '开卡日期',
-        forgotDateLbl: '忘了开卡日期（按常规利率算）',
-        btnAdd: '放入卡包',
-        allDoneBanner: '本月所有任务已全部完成，卡片已静默收好。',
-        tapToFlip: '翻面',
-        flipToFront: '正面',
-        frontGrowthNeed: '本月还需净转入',
-        frontGrowthMet: '净增长已达标',
-        frontRemindBtn: '设提醒',
-        frontTxnLabel: '本月刷卡',
-        frontIntroLeft: '迎新剩',
-        frontIntroDays: '天',
-        frontIntroEnded: '迎新结束 · 现率',
-        frontSwitchBtn: '换高息卡',
-        frontNoHoop: '零月度条件 · 安心计息',
-        backBalLabel: '当前余额（仅存本机）',
-        backBaseline: '上月基准',
-        backTarget: '本月目标',
-        backDeleteBtn: '移除此卡',
-        modeTitle: '刷卡记账与提醒方式',
-        modeSub: '绝不常驻后台耗电，不申请短信权限，全程本地运行',
-        modeAutoTitle: '自动静默 +1（Apple Pay / 安卓通知）',
-        modeAutoDesc: 'iPhone 通过快捷指令「交易」瞬间唤醒记账（0% 耗电）；安卓仅本地匹配银行通知栏推送。',
-        modeManualTitle: '手动 +1（适合 iPhone 刷实体卡）',
-        modeManualDesc: '无需系统权限。每月 25 号提醒您核对银行 App，点一下 +1 补齐即可。',
-        modeSaveIcs: '下载每月 25 号日历提醒 (.ics)',
-        modeDoneBtn: '完成',
-        calcTitle: '10 秒测算少赚了多少利息',
-        calcSub: '选择常用银行与存款金额，查看基础利率与高息差距',
-        calcBank: '银行产品',
-        calcBal: '大概存款金额 (AUD)',
-        calcResultPrefix: '若漏做任务只拿基础利率，一年少赚约',
-        calcDailyPrefix: '相当于每天少赚',
-        calcCta: '免费用第 1 张卡保住这笔钱',
-        calcClose: '关闭',
-        payTitle: '解锁多卡管家 · $19.90 / 年',
-        paySub: '第 1 张主力卡永久免费。添加第 2 张及以上银行卡需开通年度服务。',
-        payValuePrefix: '按您当前卡包测算，每月帮您多保住约 ',
-        payBullets: '• 无限张虚拟银行卡管理（家人卡 / 迎新接力）<br>• 每日多赚利息实时汇总<br>• 跨月基准自动结转与日历提醒',
-        payUnlockBtn: '开通 Pro ($19.90 / 年 · 演示解锁)',
-        payLaterBtn: '继续免费使用 1 张卡',
-        offersTitle: '澳洲高息储蓄利率（2026 年 11 月）',
-        offersSub: '点击直达银行官网开户，利率对比永久免费',
-        capLabel: '上限',
-        openAccountBtn: '官网开户',
-        toastAdded: '已添加到卡包',
-        toastIcs: '日历提醒 (.ics) 已导出',
-        toastDeleted: '已移除该卡',
-        toastTaskComplete: '该卡本月任务已达标',
-        toastModeSaved: '记账方式已保存',
-        toastUnlocked: '已解锁 Pro，可添加无限张卡',
-        toastResetFree: '已切换为 1 张卡免费版，点「+ 添加卡」可测试付费弹窗',
-        ftrDisc: '仅供参考，不构成个人理财建议（非 AFSL 持牌顾问）。',
-        ftrVer: '利率核验于 2026 年 11 月（RBA 与各银行官网）',
-        defaultNick: '储蓄卡',
-        icsTitlePrefix: '存款提醒：',
-        icsDescPrefix: '核对本月条件，保住约 '
-      },
-      en: {
-        docTitle: 'RateGuard · AU Savings Wallet',
-        tabRadar: 'Bank Rates',
-        backToCards: 'Back to Wallet',
-        walletBtnOpen: 'All Cards',
-        walletBtnClose: 'Done',
-        langBtn: '中文',
-        dailyTitle: 'Daily Bonus Interest Protected (Est.)',
-        dailyPerDay: '/ day',
-        annualSavedLbl: 'Est. Annual Protected',
-        fHolder: 'Account Holder',
-        holderSelf: 'Self',
-        holderPartner: 'Partner',
-        holderJoint: 'Joint',
-        restoreLbl: 'Already paid? Enter receipt email to restore Pro',
-        restorePh: 'name@example.com',
-        restoreBtn: 'Restore',
-        toastRestored: 'Pro access restored via receipt email',
-        toastBadEmail: 'Please enter a valid receipt email',
-        legalPrivacy: 'Privacy Policy',
-        legalTerms: 'Terms & Refunds',
-        legalContact: 'Contact',
-        legalTitlePrivacy: 'Privacy Policy',
-        legalBodyPrivacy: '1. Local-First Storage: Your bank names, nicknames, last-4 digits, balances, and transaction counts stay 100% on your own device and are never uploaded to our servers.<br><br>2. Zero Sensitive Credentials: We never ask for full card numbers, BSBs, passwords, or IDs.<br><br>3. Payment Records: If you upgrade to Pro, only your receipt email and subscription status are handled securely by Stripe for cross-device restore.',
-        legalTitleTerms: 'Terms & Refund Policy',
-        legalBodyTerms: '1. General Information Only: RateGuard provides public rate comparisons and local interest estimates only. It is not personal financial advice (No AFSL).<br><br>2. Subscription: Your 1st card is free forever. Adding 2+ cards is $19.90 AUD/year via Stripe Checkout (Apple Pay & cards supported).<br><br>3. 14-Day Refund Guarantee: Request a full refund within 14 days of purchase; funds return to your original payment method in 3–5 business days via Stripe.',
-        legalTitleContact: 'Contact Support',
-        legalBodyContact: '• Support & Refunds: Replace with your live support email (e.g. support@yourdomain.com)<br>• Response Time: Within 1 business day (AEST)<br>• Partnerships: Open to licensed Australian comparison & mortgage partners.',
-        dailyMonthSaved: 'Saved This Month',
-        dailyVsBase: 'Base vs Bonus',
-        stageTitleTasks: 'Pending Tasks',
-        stageSubTasks: 'Scroll in order; tap a card to expand, tap again to flip',
-        stageTitleWallet: 'All Cards',
-        stageSubWallet: 'Tap any card to expand, tap again for balance',
-        fanHint: 'Tap to expand, tap again to flip',
-        exitWalletBtn: 'Back to Tasks',
-        backupBtn: 'Backup',
-        backupTitle: 'Backup & Family Transfer',
-        backupSub: 'Data stays 100% local. Copy a backup code to restore on a new phone or share a pre-built wallet with parents.',
-        backupExportBtn: 'Copy Backup Code',
-        backupImportLbl: 'Paste Backup Code to Restore',
-        backupImportPh: 'Paste RG1:... backup code here',
-        backupImportBtn: 'Restore Wallet',
-        toastCopiedBackup: 'Backup code copied! Save it or send to family.',
-        toastImportedBackup: 'Wallet restored successfully!',
-        toastBadBackup: 'Invalid backup code. Please check and try again.',
-        calNote: 'excl. interest',
-        offsetCheckLbl: 'I have an AU home loan (~6.20% Offset account)',
-        offsetResTitle: 'Offset Tax-Free Equivalent',
-        offsetResDesc: 'At a 30% marginal tax rate, a 6.20% tax-free Offset saves the equivalent of ~8.86% p.a. pre-tax savings (general info only).',
-        modeBtn: 'Tracking',
-        calcBtn: 'Loss Check',
-        toggleFormOpen: '+ Add Card',
-        toggleFormClose: 'Close',
-        resetFreeBtn: '1-Card Free',
-        fBank: 'Bank Product',
-        fNick: 'Nickname',
-        fNickPh: 'e.g. Daily Savings',
-        fLast4: 'Last 4 (Opt)',
-        fLast4Ph: '3104',
-        fBal: 'Last Month ($)',
-        fDate: 'Open Date',
-        forgotDateLbl: 'Forgot open date (use ongoing rate)',
-        btnAdd: 'Add to Wallet',
-        allDoneBanner: 'All caught up for this month. Your cards are safely tucked away.',
-        tapToFlip: 'Flip',
-        flipToFront: 'Front',
-        frontGrowthNeed: 'Need +',
-        frontGrowthMet: 'Growth Met',
-        frontRemindBtn: 'Remind',
-        frontTxnLabel: 'Card Txns',
-        frontIntroLeft: 'Intro:',
-        frontIntroDays: 'd left',
-        frontIntroEnded: 'Intro ended ·',
-        frontSwitchBtn: 'Switch',
-        frontNoHoop: 'Zero monthly hoops',
-        backBalLabel: 'Current Balance (Local)',
-        backBaseline: 'Last Month',
-        backTarget: 'Goal',
-        backDeleteBtn: 'Remove',
-        modeTitle: 'Card Spend Tracking Mode',
-        modeSub: 'Zero background battery drain, no SMS access — 100% local',
-        modeAutoTitle: 'Auto Silent +1 (Apple Pay / Android Push)',
-        modeAutoDesc: 'iPhone uses Apple Shortcuts "Transaction" trigger (0% drain); Android matches bank push locally.',
-        modeManualTitle: 'Manual +1 (Best for Physical Cards on iPhone)',
-        modeManualDesc: 'No permissions needed. Get a monthly 25th reminder to check your bank app and tap +1.',
-        modeSaveIcs: 'Download 25th Monthly Calendar Alert (.ics)',
-        modeDoneBtn: 'Done',
-        calcTitle: '10-Second Interest Loss Check',
-        calcSub: 'Select your bank and balance to see base vs bonus interest',
-        calcBank: 'Bank Account',
-        calcBal: 'Approx. Balance (AUD)',
-        calcResultPrefix: 'Missing bonus hoops costs approx.',
-        calcDailyPrefix: 'Equivalent to',
-        calcCta: 'Guard Your 1st Card Free',
-        calcClose: 'Close',
-        payTitle: 'Unlock Multi-Card Pro · $19.90 / yr',
-        paySub: 'Your 1st card is always free. Adding 2+ cards requires an annual pass.',
-        payValuePrefix: 'RateGuard currently helps protect approx. ',
-        payBullets: '• Unlimited virtual cards (family & promo switching)<br>• Real-time daily bonus interest tracker<br>• Month-end baseline rollover & calendar alerts',
-        payUnlockBtn: 'Unlock Pro ($19.90 / yr · Demo)',
-        payLaterBtn: 'Keep 1 Free Card',
-        offersTitle: 'Australian Savings Rates (Nov 2026)',
-        offersSub: 'Compare all 21 banks free with direct official links',
-        capLabel: 'Cap',
-        openAccountBtn: 'Official Site',
-        toastAdded: 'Card added to wallet',
-        toastIcs: 'Calendar alert (.ics) downloaded',
-        toastDeleted: 'Card removed',
-        toastTaskComplete: 'Monthly task met',
-        toastModeSaved: 'Tracking mode saved',
-        toastUnlocked: 'Pro unlocked for unlimited cards',
-        toastResetFree: 'Switched to 1-Card Free tier. Tap "+ Add Card" to test paywall.',
-        ftrDisc: 'General Information Only — Not Personal Financial Advice (No AFSL).',
-        ftrVer: 'Rates verified Nov 2026 via RBA / Bank Disclosures.',
-        defaultNick: 'Savings',
-        icsTitlePrefix: 'Savings Check: ',
-        icsDescPrefix: 'Verify monthly hoops to protect '
-      }
-    };
-
-    const BANK_LOGOS = {
-      ing: `<div class="w-11 h-11 rounded-xl bg-white text-[#FF6200] flex items-center justify-center font-bold text-lg tracking-tighter shadow-sm">ING</div>`,
-      ubank: `<div class="w-11 h-11 rounded-xl bg-white text-[#6D28D9] flex items-center justify-center font-bold text-2xl shadow-sm">u</div>`,
-      revolut: `<div class="w-11 h-11 rounded-xl bg-white text-[#191C1F] flex items-center justify-center font-bold text-xl shadow-sm">R</div>`,
-      rabobank: `<div class="w-11 h-11 rounded-xl bg-white text-[#003399] flex items-center justify-center shadow-sm"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6H5z"/></svg></div>`,
-      virgin: `<div class="w-11 h-11 rounded-xl bg-white text-[#E10A0A] flex items-center justify-center font-bold text-xl shadow-sm">V</div>`,
-      boq: `<div class="w-11 h-11 rounded-xl bg-white text-[#003A70] flex items-center justify-center font-bold text-base tracking-tighter shadow-sm">BOQ</div>`,
-      bankwest: `<div class="w-11 h-11 rounded-xl bg-white text-[#F26522] flex items-center justify-center font-bold text-base tracking-tighter shadow-sm">BW</div>`,
-      westpac: `<div class="w-11 h-11 rounded-xl bg-white text-[#DA1710] flex items-center justify-center font-bold text-2xl shadow-sm">W</div>`,
-      bankaust: `<div class="w-11 h-11 rounded-xl bg-white text-[#00695C] flex items-center justify-center font-bold text-base tracking-tighter shadow-sm">BA</div>`,
-      gsb: `<div class="w-11 h-11 rounded-xl bg-white text-[#0F4C81] flex items-center justify-center font-bold text-base tracking-tighter shadow-sm">GSB</div>`,
-      upbank: `<div class="w-11 h-11 rounded-xl bg-[#FF7A64] text-[#111827] flex items-center justify-center font-bold text-lg shadow-sm">up</div>`,
-      mystate: `<div class="w-11 h-11 rounded-xl bg-white text-[#006B76] flex items-center justify-center font-bold text-base tracking-tighter shadow-sm">MS</div>`,
-      amp: `<div class="w-11 h-11 rounded-xl bg-white text-[#0284C7] flex items-center justify-center font-bold text-base tracking-tighter shadow-sm">AMP</div>`,
-      cba: `<div class="w-11 h-11 rounded-xl bg-[#FFCC00] text-[#111827] flex items-center justify-center font-bold text-base tracking-tighter shadow-sm">CBA</div>`,
-      stgeorge: `<div class="w-11 h-11 rounded-xl bg-white text-[#658D1B] flex items-center justify-center font-bold text-base tracking-tighter shadow-sm">StG</div>`,
-      anz_plus: `<div class="w-11 h-11 rounded-xl bg-white text-[#0072AC] flex items-center justify-center font-bold text-base tracking-tighter shadow-sm">ANZ</div>`,
-      suncorp: `<div class="w-11 h-11 rounded-xl bg-white text-[#006F62] flex items-center justify-center font-bold text-base tracking-tighter shadow-sm">SUN</div>`,
-      boc: `<div class="w-11 h-11 rounded-xl bg-white text-[#A71930] flex items-center justify-center font-bold text-base tracking-tighter shadow-sm">BOC</div>`,
-      nab: `<div class="w-11 h-11 rounded-xl bg-white text-[#C20000] flex items-center justify-center font-bold text-base tracking-tighter shadow-sm">NAB</div>`,
-      macquarie: `<div class="w-11 h-11 rounded-xl bg-white text-[#1C1C1E] flex items-center justify-center font-bold text-base tracking-tighter shadow-sm">MQG</div>`,
-      bendigo: `<div class="w-11 h-11 rounded-xl bg-white text-[#781F32] flex items-center justify-center font-bold text-base tracking-tighter shadow-sm">BEN</div>`
-    };
-
-    const BANK_CATALOG = [
-      { id: 'ing', shortName: 'ING', nameEn: 'ING Savings Booster', nameZh: 'ING 储蓄卡', brandBg: '#FF6200', brandDark: '#8F3100', maxRate: 6.50, ongoingRate: 5.90, baseRate: 2.75, introMonths: 4, cap: 500000, growthReq: 100, txnsReq: 0, taskEn: 'Grow balance by $100+/mo', taskZh: '每月净增 $100+', tagEn: '4m Intro', tagZh: '4个月迎新', url: 'https://www.ing.com.au/savings/savings-booster.html' },
-      { id: 'ubank', shortName: 'ubank', nameEn: 'ubank Save Account', nameZh: 'ubank 储蓄卡', brandBg: '#6D28D9', brandDark: '#3B0764', maxRate: 6.50, ongoingRate: 5.60, baseRate: 0.00, introMonths: 4, cap: 1000000, growthReq: 0, txnsReq: 0, taskEn: 'Deposit $500+/mo', taskZh: '每月转入 $500+', tagEn: 'Flexible', tagZh: '随时支取', url: 'https://www.ubank.com.au/banking/savings-account' },
-      { id: 'revolut', shortName: 'Revolut', nameEn: 'Revolut Instant Access', nameZh: 'Revolut 储蓄卡', brandBg: '#2C2C2E', brandDark: '#000000', maxRate: 6.50, ongoingRate: 5.30, baseRate: 3.00, introMonths: 3, cap: 50000, growthReq: 0, txnsReq: 0, taskEn: '3m promo (plan-based)', taskZh: '3个月迎新', tagEn: '3m Promo', tagZh: '3个月迎新', url: 'https://www.revolut.com/en-AU/savings/' },
-      { id: 'rabobank', shortName: 'Rabobank', nameEn: 'Rabobank High Interest', nameZh: 'Rabobank', brandBg: '#003399', brandDark: '#0A193A', maxRate: 6.40, ongoingRate: 4.30, baseRate: 4.30, introMonths: 4, cap: 250000, growthReq: 0, txnsReq: 0, taskEn: 'No hoops in 4m intro', taskZh: '迎新4个月无条件', tagEn: 'No Hoops', tagZh: '迎新零条件', url: 'https://www.rabobank.com.au/deposits/personal/high-interest-savings-account' },
-      { id: 'virgin', shortName: 'Virgin', nameEn: 'Virgin Money Boost', nameZh: 'Virgin Money', brandBg: '#D10A11', brandDark: '#6B0508', maxRate: 6.30, ongoingRate: 5.75, baseRate: 0.05, introMonths: 0, cap: 250000, growthReq: 0, txnsReq: 5, taskEn: 'Deposit + 5 txns/mo', taskZh: '月存 + 刷卡 5 笔', tagEn: 'Card + Save', tagZh: '刷卡高息', url: 'https://virginmoney.com.au/bank-and-save/boost-saver' },
-      { id: 'boq', shortName: 'BOQ', nameEn: 'BOQ Future Saver', nameZh: 'BOQ 昆士兰银行', brandBg: '#003A70', brandDark: '#071B36', maxRate: 6.25, ongoingRate: 6.25, baseRate: 0.05, introMonths: 0, cap: 50000, growthReq: 0, txnsReq: 5, taskEn: 'Deposit $1k + 5 txns', taskZh: '转入 $1k + 刷 5 笔', tagEn: '14–35yo', tagZh: '35岁以下', url: 'https://www.boq.com.au/personal/help-and-support/myboq-app/switching-to-myboq' },
-      { id: 'bankwest', shortName: 'Bankwest', nameEn: 'Bankwest Easy Saver', nameZh: 'Bankwest', brandBg: '#EA580C', brandDark: '#7C2D12', maxRate: 6.25, ongoingRate: 5.50, baseRate: 5.50, introMonths: 4, cap: 250000, growthReq: 0, txnsReq: 0, taskEn: 'Zero hoops in 4m intro', taskZh: '迎新4个月零条件', tagEn: 'No Hoops', tagZh: '零条件', url: 'https://www.bankwest.com.au/personal/bank-and-save/savings-accounts/easy-saver' },
-      { id: 'westpac', shortName: 'Westpac', nameEn: 'Westpac Life (18–40)', nameZh: 'Westpac 西太平洋', brandBg: '#D5002B', brandDark: '#6B0015', maxRate: 6.20, ongoingRate: 6.20, baseRate: 0.10, introMonths: 0, cap: 150000, growthReq: 1, txnsReq: 20, taskEn: 'Grow bal + 20 txns', taskZh: '净增 + 刷 20 笔', tagEn: 'Big 4', tagZh: '四大行', url: 'https://www.westpac.com.au/bank-accounts/savings-accounts/spend-save-ntb' },
-      { id: 'bankaust', shortName: 'Bank Aust', nameEn: 'Bank Australia Bonus', nameZh: 'Bank Australia', brandBg: '#00695C', brandDark: '#043B34', maxRate: 6.10, ongoingRate: 5.85, baseRate: 0.10, introMonths: 0, cap: 100000, growthReq: 100, txnsReq: 0, taskEn: '$100+ & 0 withdrawals', taskZh: '月存 $100+ 零取款', tagEn: 'Ongoing', tagZh: '高持续息', url: 'https://www.bankaust.com.au/banking/savings-accounts' },
-      { id: 'gsb', shortName: 'GSB', nameEn: 'Great Southern Goal', nameZh: 'Great Southern', brandBg: '#0F4C81', brandDark: '#082640', maxRate: 5.85, ongoingRate: 5.75, baseRate: 0.50, introMonths: 0, cap: 50000, growthReq: 0, txnsReq: 5, taskEn: '$500+ & 5 Visa txns', taskZh: '转入 $500+ 刷 5 笔', tagEn: '18–24yo', tagZh: '青年高息', url: 'https://www.greatsouthernbank.com.au/banking/savings-accounts/goal-saver' },
-      { id: 'upbank', shortName: 'Up Bank', nameEn: 'Up Bank Up Savers', nameZh: 'Up Bank', brandBg: '#E11D48', brandDark: '#750D24', maxRate: 5.85, ongoingRate: 5.85, baseRate: 0.10, introMonths: 0, cap: 1000000, growthReq: 0, txnsReq: 5, taskEn: '5 txns + 0 withdrawals', taskZh: '刷 5 笔 + 零取款', tagEn: 'Up to $1M', tagZh: '百万上限', url: 'https://up.com.au/product-terms/' },
-      { id: 'mystate', shortName: 'MyState', nameEn: 'MyState Hello Saver', nameZh: 'MyState 银行', brandBg: '#006B76', brandDark: '#03353B', maxRate: 5.80, ongoingRate: 5.50, baseRate: 3.25, introMonths: 4, cap: 500000, growthReq: 0, txnsReq: 0, taskEn: 'Zero hoops', taskZh: '零存取条件', tagEn: 'No Hoops', tagZh: '零条件', url: 'https://mystate.com.au/important-information/notice-to-customers-changes-to-interest-rates-november-2026/' },
-      { id: 'amp', shortName: 'AMP Bank', nameEn: 'AMP Bank GO Save', nameZh: 'AMP 银行', brandBg: '#0284C7', brandDark: '#083A57', maxRate: 5.75, ongoingRate: 5.75, baseRate: 5.75, introMonths: 0, cap: 500000, growthReq: 0, txnsReq: 0, taskEn: 'Zero monthly hoops', taskZh: '零月度条件', tagEn: 'No Hoops', tagZh: '零门槛', url: 'https://www.amp.com.au/personal-banking/everyday-money/amp-bank-go-save' },
-      { id: 'cba', shortName: 'CommBank', nameEn: 'CBA NetBank Saver', nameZh: '联邦银行 CBA', brandBg: '#B58900', brandDark: '#4D3A00', maxRate: 5.75, ongoingRate: 2.50, baseRate: 2.50, introMonths: 5, cap: 1000000, growthReq: 0, txnsReq: 0, taskEn: '5m intro (GoalSaver 5.50%)', taskZh: '5个月迎新', tagEn: 'Big 4', tagZh: '四大行', url: 'https://www.commbank.com.au/news/savings-rate-announcement.html' },
-      { id: 'stgeorge', shortName: 'St.George', nameEn: 'St.George Incentive', nameZh: '圣乔治银行', brandBg: '#4D7C0F', brandDark: '#203604', maxRate: 5.65, ongoingRate: 5.65, baseRate: 0.01, introMonths: 0, cap: 250000, growthReq: 50, txnsReq: 0, taskEn: 'Grow $50+/mo', taskZh: '每月净增 $50+', tagEn: 'Westpac Grp', tagZh: '圣乔治', url: 'https://www.stgeorge.com.au/personal/bank-accounts/savings-accounts/incentive-saver' },
-      { id: 'anz_plus', shortName: 'ANZ Plus', nameEn: 'ANZ Plus Growth', nameZh: 'ANZ Plus 澳新', brandBg: '#0072AC', brandDark: '#053B57', maxRate: 5.60, ongoingRate: 5.60, baseRate: 0.10, introMonths: 0, cap: 5000000, growthReq: 100, txnsReq: 0, taskEn: 'Grow $100+/mo', taskZh: '每月净增 $100+', tagEn: 'Big 4', tagZh: '四大行', url: 'https://www.anz.com.au/plus/save/' },
-      { id: 'suncorp', shortName: 'Suncorp', nameEn: 'Suncorp Growth', nameZh: 'Suncorp 银行', brandBg: '#006F62', brandDark: '#023630', maxRate: 5.60, ongoingRate: 5.60, baseRate: 0.10, introMonths: 0, cap: 500000, growthReq: 200, txnsReq: 0, taskEn: 'Grow $200+ / max 1 out', taskZh: '净增 $200+ 限取1次', tagEn: 'Growth', tagZh: '稳健储蓄', url: 'https://www.suncorpbank.com.au/bank-and-save/savings-accounts.html' },
-      { id: 'boc', shortName: 'BOC AU', nameEn: 'Bank of China Online', nameZh: '中国银行(澳洲)', brandBg: '#A71930', brandDark: '#4D0A15', maxRate: 5.60, ongoingRate: 2.35, baseRate: 2.35, introMonths: 4, cap: 500000, growthReq: 0, txnsReq: 0, taskEn: 'Special ($3k–$500k)', taskZh: '特惠 ($3k–$500k)', tagEn: 'CN Support', tagZh: '中文服务', url: 'https://www.bankofchina.com/au/en/bocinfo/bi5/202611/t20261104_25702225.html' },
-      { id: 'nab', shortName: 'NAB', nameEn: 'NAB Reward Saver', nameZh: 'NAB 国民银行', brandBg: '#B91C1C', brandDark: '#520B0B', maxRate: 5.50, ongoingRate: 5.50, baseRate: 0.01, introMonths: 0, cap: 1000000, growthReq: 1, txnsReq: 0, taskEn: '1+ deposit & 0 out', taskZh: '存入1笔且零取款', tagEn: 'Big 4', tagZh: '四大行', url: 'https://www.nab.com.au/personal/bank-accounts/savings-accounts/nab-reward-saver' },
-      { id: 'macquarie', shortName: 'Macquarie', nameEn: 'Macquarie Savings', nameZh: '麦格理银行', brandBg: '#1C1C1E', brandDark: '#000000', maxRate: 5.50, ongoingRate: 5.50, baseRate: 5.50, introMonths: 0, cap: 250000, growthReq: 0, txnsReq: 0, taskEn: 'Zero monthly hoops', taskZh: '完全零门槛', tagEn: 'No Hoops', tagZh: '零门槛', url: 'https://www.macquarie.com.au/help/personal/transaction-and-savings-accounts/understanding-interest-rates-and-fees/savings-account-balance-bracket-changes.html' },
-      { id: 'bendigo', shortName: 'Bendigo', nameEn: 'Bendigo Reward Saver', nameZh: 'Bendigo 银行', brandBg: '#781F32', brandDark: '#380D16', maxRate: 5.25, ongoingRate: 5.25, baseRate: 0.10, introMonths: 0, cap: 100000, growthReq: 20, txnsReq: 0, taskEn: '$20+ & 0 withdrawals', taskZh: '月存 $20+ 零取款', tagEn: 'Regional', tagZh: '地方行', url: 'https://www.bendigobank.com.au/personal/accounts/savings-accounts/reward-saver/' }
-    ];
-
-    const today = new Date();
-    function daysAgo(n) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - n);
-      return d.toISOString().slice(0, 10);
-    }
-
-    const state = {
-      lang: 'zh',
-      viewMode: 'tasks',
-      selectedUid: 'c1',
-      focusedFanUid: 'c1',
-      flippedMap: {},
-      formOpen: false,
-      isPro: false,
-      trackMode: 'manual',
-      offerFilter: 'all',
-      offerSearch: '',
-      tracked: [
-        { uid: 'c1', bankId: 'ing', nicknameEn: 'Main Savings', nicknameZh: '养老主卡', last4: '8821', lastMonthBal: 35000, currentBal: 35040, openDate: daysAgo(40), txnsDone: 0 },
-        { uid: 'c2', bankId: 'boq', nicknameEn: 'Daily Card', nicknameZh: '买菜刷卡', last4: '3104', lastMonthBal: 45000, currentBal: 45000, openDate: daysAgo(210), txnsDone: 3 },
-        { uid: 'c3', bankId: 'westpac', nicknameEn: 'Choice Life', nicknameZh: '日常消费', last4: '6678', lastMonthBal: 28000, currentBal: 28000, openDate: daysAgo(150), txnsDone: 14 },
-        { uid: 'c4', bankId: 'rabobank', nicknameEn: '4m Promo', nicknameZh: '迎新存款', last4: '0912', lastMonthBal: 50000, currentBal: 50000, openDate: daysAgo(108), txnsDone: 0 },
-        { uid: 'c5', bankId: 'amp', nicknameEn: 'Reserve', nicknameZh: '备用金', last4: '4410', lastMonthBal: 30000, currentBal: 30000, openDate: daysAgo(90), txnsDone: 0 },
-        { uid: 'c6', bankId: 'anz_plus', nicknameEn: 'ANZ Saver', nicknameZh: '澳新主卡', last4: '7729', lastMonthBal: 20000, currentBal: 20200, openDate: daysAgo(120), txnsDone: 0 }
+    // Embedded fallback matching banks_rules.json so file:// also works seamlessly
+    const FALLBACK_CONFIG = {
+      schemaVersion: "2.0.0",
+      lastUpdated: "2026-12-01",
+      stopLossTargets: [
+        { id: "amp_go_save", bankName: "AMP Bank", accountName: "AMP Bank GO Save", rate: 5.75, cap: 50000, noteEn: "Zero monthly conditions up to $50k", noteZh: "$5万内完全零条件 5.75%", officialUrl: "https://www.amp.com.au/personal-banking/everyday-money/amp-bank-go-save" },
+        { id: "macquarie_savings", bankName: "Macquarie", accountName: "Macquarie Savings Account", rate: 5.50, cap: 250000, noteEn: "Zero monthly conditions up to $250k", noteZh: "$25万内完全零条件 5.50%", officialUrl: "https://www.macquarie.com.au/everyday-banking/savings-account.html" }
+      ],
+      banks: [
+        { id: "westpac_life_spend_save", bankName: "Westpac", savingsAccount: "Westpac Life (18–40 Spend&Save)", everydayAccount: "Westpac Choice", brandColor: "#D5002B", brandAccent: "#1F1F24", ageRange: "18–40", isZeroHoop: false, rates: { maxRate: 6.20, ongoingRate: 6.20, baseRate: 0.10, cap: 30000, introMonths: 0 }, monthlyRules: { growthRequired: 1, growthExclInterest: true, minDepositAud: 0, zeroWithdrawals: false, txnsRequired: 20, eligibleTxns: ["pos","apple_pay","online","opal_transit"], excludedTxns: ["atm","payid","bpay","eftpos_cashout","direct_debit"], settlementCutoffDay: 26, penaltyTiming: "current_month", summaryEn: "Grow balance + 20 settled debit card purchases on Westpac Choice (Opal counts; ATM/PayID/BPAY/Direct Debit excluded).", summaryZh: "月末余额净增（不含利息）+ Westpac Choice 借记卡 20 笔已入账消费（乘车拍 Opal 算；ATM/PayID/BPAY/自动扣款不算）。" }, welcomeBonus: { active: true, newCustomerOnly: true, rewardAud: 50, minSpendAud: 50, windowDays: 15, requiresSettled: true, hideAfterDayOrMet: true, descriptionEn: "New customer bonus: Spend $50+ (settled) within 15 days to earn $50 cashback.", descriptionZh: "新户福利：开卡 15 天内有效消费满 $50（须已入账）领 $50 现金奖励。" }, officialUrl: "https://www.westpac.com.au/bank-accounts/savings-accounts/spend-save-ntb" },
+        { id: "ing_savings_booster", bankName: "ING", savingsAccount: "ING Savings Booster", everydayAccount: "ING Orange Everyday", brandColor: "#FF6200", brandAccent: "#1C1C1E", ageRange: "18+", isZeroHoop: false, rates: { maxRate: 6.50, ongoingRate: 5.90, baseRate: 0.05, cap: 500000, introMonths: 4 }, monthlyRules: { growthRequired: 100, growthExclInterest: true, minDepositAud: 0, zeroWithdrawals: false, txnsRequired: 0, settlementCutoffDay: 27, penaltyTiming: "current_month", summaryEn: "Grow balance by $100+ each month (excl. interest) up to $500k. 6.50% for 4m, then 5.90%.", summaryZh: "每月余额净增 $100+（不含利息），上限 $50 万。前 4 个月迎新 6.50%，之后 5.90%。" }, welcomeBonus: null, officialUrl: "https://www.ing.com.au/savings/savings-booster.html" },
+        { id: "ing_savings_maximiser", bankName: "ING", savingsAccount: "ING Savings Maximiser (Existing)", everydayAccount: "ING Orange Everyday", brandColor: "#FF6200", brandAccent: "#2C2C2E", ageRange: "18+", isZeroHoop: false, closedToNewFrom: "2026-12-01", rates: { maxRate: 6.00, ongoingRate: 6.00, baseRate: 0.01, cap: 100000, introMonths: 0 }, monthlyRules: { growthRequired: 1, growthExclInterest: true, minDepositAud: 1000, zeroWithdrawals: false, txnsRequired: 5, eligibleTxns: ["pos","apple_pay","online","opal_transit"], excludedTxns: ["atm","payid","bpay","eftpos_cashout","direct_debit"], settlementCutoffDay: 26, penaltyTiming: "next_month", summaryEn: "Deposit $1,000+ external, grow balance excl. interest, & 5 settled purchases. Qualifying this month unlocks NEXT month's bonus!", summaryZh: "外部转入 $1,000+、余额净增（不含利息）且消费 5 笔。注意：本月达标保的是【下个月】的高息！" }, welcomeBonus: null, officialUrl: "https://www.ing.com.au/rates-and-fees/interest-rate-announcement.html" },
+        { id: "ubank_save", bankName: "ubank", savingsAccount: "ubank Save", everydayAccount: "ubank Spend", brandColor: "#0A2540", brandAccent: "#00B67A", ageRange: "18+", isZeroHoop: false, rates: { maxRate: 6.50, ongoingRate: 5.60, baseRate: 0.00, cap: 1000000, introMonths: 4 }, monthlyRules: { growthRequired: 0, growthExclInterest: false, minDepositAud: 500, zeroWithdrawals: false, txnsRequired: 0, settlementCutoffDay: 27, penaltyTiming: "current_month", summaryEn: "Deposit $500+ external each month. Withdrawals allowed anytime. 6.50% intro (4m) -> 5.60% ongoing.", summaryZh: "每月外部转入 $500+ 即可，可随时取款。前 4 个月迎新 6.50%，之后 5.60%。" }, welcomeBonus: null, officialUrl: "https://www.ubank.com.au/banking/savings-account" },
+        { id: "boq_future_saver", bankName: "BOQ", savingsAccount: "BOQ Future Saver (14–35)", everydayAccount: "BOQ Everyday", brandColor: "#003B71", brandAccent: "#00A3E0", ageRange: "14–35", isZeroHoop: false, rates: { maxRate: 6.25, ongoingRate: 6.25, baseRate: 0.05, cap: 50000, introMonths: 0 }, monthlyRules: { growthRequired: 0, growthExclInterest: false, minDepositAud: 1000, zeroWithdrawals: false, txnsRequired: 5, settlementCutoffDay: 26, penaltyTiming: "current_month", summaryEn: "Deposit $1,000+ to Everyday & make 5 settled card purchases (cap $50k).", summaryZh: "向 Everyday 存入 $1,000+ 且月末前有 5 笔已入账消费（上限 $5 万）。" }, welcomeBonus: null, officialUrl: "https://www.boq.com.au/personal/bank-and-save/future-saver" },
+        { id: "amp_go_save", bankName: "AMP Bank", savingsAccount: "AMP Bank GO Save", everydayAccount: "AMP GO Everyday", brandColor: "#0066B2", brandAccent: "#002B49", ageRange: "18+", isZeroHoop: true, rates: { maxRate: 5.75, ongoingRate: 5.75, baseRate: 5.75, cap: 50000, introMonths: 0 }, monthlyRules: { growthRequired: 0, growthExclInterest: false, minDepositAud: 0, zeroWithdrawals: false, txnsRequired: 0, settlementCutoffDay: 31, penaltyTiming: "current_month", summaryEn: "Zero monthly conditions! 5.75% up to $50k.", summaryZh: "完全零门槛！$5万内 5.75%，破功时最佳止损避风港。" }, welcomeBonus: null, officialUrl: "https://www.amp.com.au/personal-banking/everyday-money/amp-bank-go-save" },
+        { id: "macquarie_savings", bankName: "Macquarie", savingsAccount: "Macquarie Savings Account", everydayAccount: "Macquarie Transaction", brandColor: "#1C1C1E", brandAccent: "#3A3A3C", ageRange: "18+", isZeroHoop: true, rates: { maxRate: 5.50, ongoingRate: 5.50, baseRate: 5.50, cap: 250000, introMonths: 0 }, monthlyRules: { growthRequired: 0, growthExclInterest: false, minDepositAud: 0, zeroWithdrawals: false, txnsRequired: 0, settlementCutoffDay: 31, penaltyTiming: "current_month", summaryEn: "Zero monthly hoops! 5.50% up to $250k.", summaryZh: "完全零条件！$25 万内 5.50%。" }, welcomeBonus: null, officialUrl: "https://www.macquarie.com.au/everyday-banking/savings-account.html" },
+        { id: "bank_australia_bonus", bankName: "Bank Australia", savingsAccount: "Bonus Saver", everydayAccount: "Basic Access", brandColor: "#00693E", brandAccent: "#004225", ageRange: "18+", isZeroHoop: false, rates: { maxRate: 6.10, ongoingRate: 6.10, baseRate: 0.05, cap: 100000, introMonths: 0 }, monthlyRules: { growthRequired: 0, growthExclInterest: false, minDepositAud: 100, zeroWithdrawals: true, txnsRequired: 0, settlementCutoffDay: 27, penaltyTiming: "current_month", summaryEn: "Deposit $100+ and ZERO withdrawals (cap $100k).", summaryZh: "每月存入 $100+ 且零取款（上限 $10 万），一旦取款当月奖励归零。" }, welcomeBonus: null, officialUrl: "https://www.bankaust.com.au/banking/savings-accounts" }
       ]
     };
 
-    try {
-      const saved = localStorage.getItem('au_rateguard_vcards_v8');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed.tracked)) state.tracked = parsed.tracked;
-        if (parsed.lang) state.lang = parsed.lang;
-        if (typeof parsed.isPro === 'boolean') state.isPro = parsed.isPro;
-        if (parsed.trackMode) state.trackMode = parsed.trackMode;
+    const STORAGE_KEY = "au_rateguard_v2_state";
+    let configData = FALLBACK_CONFIG;
+    let state = {
+      lang: "zh",
+      hideBalances: false,
+      isPro: false,
+      simDay: "auto",
+      expandedId: null,
+      flippedId: null,
+      activeTab: "wallet",
+      rateFilter: "all",
+      activeCardId: null,
+      cards: []
+    };
+
+    function todayISO(daysOffset = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function getDefaultDemoCards() {
+      return [
+        {
+          uid: "card_wbc_demo",
+          bankId: "westpac_life_spend_save",
+          nickname: "主力双账户",
+          last4: "4821",
+          holder: "Self",
+          openDate: todayISO(-6),
+          isNewCustomer: true,
+          savingsBalance: 36000,
+          monthStartBalance: 34500,
+          depositedThisMonth: 1500,
+          withdrawnThisMonth: 0,
+          manualChecked: false,
+          txns: [
+            { id: "t1", amount: 18.50, cat: "apple_pay", note: "Lunch CBD", day: 4, eligible: true, settled: true },
+            { id: "t2", amount: 4.20, cat: "opal_transit", note: "Opal Train", day: 5, eligible: true, settled: true },
+            { id: "t3", amount: 15.00, cat: "online", note: "Woolworths Online", day: 7, eligible: true, settled: true },
+            { id: "t4", amount: 120.00, cat: "payid", note: "PayID Transfer", day: 8, eligible: false, settled: true }
+          ]
+        },
+        {
+          uid: "card_ing_demo",
+          bankId: "ing_savings_maximiser",
+          nickname: "老户 ING",
+          last4: "",
+          holder: "Partner",
+          openDate: "2024-03-15",
+          isNewCustomer: false,
+          savingsBalance: 82000,
+          monthStartBalance: 81000,
+          depositedThisMonth: 1000,
+          withdrawnThisMonth: 0,
+          manualChecked: false,
+          txns: [
+            { id: "i1", amount: 6.50, cat: "apple_pay", note: "Coffee", day: 3, eligible: true, settled: true },
+            { id: "i2", amount: 4.20, cat: "opal_transit", note: "Opal Ferry", day: 6, eligible: true, settled: true }
+          ]
+        },
+        {
+          uid: "card_ba_demo",
+          bankId: "bank_australia_bonus",
+          nickname: "家庭应急备用",
+          last4: "9014",
+          holder: "Joint",
+          openDate: "2025-08-01",
+          isNewCustomer: false,
+          savingsBalance: 45000,
+          monthStartBalance: 46000,
+          depositedThisMonth: 200,
+          withdrawnThisMonth: 1200,
+          manualChecked: false,
+          txns: []
+        }
+      ];
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {}
+      if (!state.cards || state.cards.length === 0) {
+        state.cards = getDefaultDemoCards();
+        state.expandedId = state.cards[0].uid;
       }
-    } catch (e) {}
+    }
 
     function saveState() {
       try {
-        localStorage.setItem('au_rateguard_vcards_v8', JSON.stringify({
-          lang: state.lang,
-          isPro: state.isPro,
-          trackMode: state.trackMode,
-          tracked: state.tracked
-        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
     }
 
-    function t(key) { return I18N[state.lang][key] || key; }
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(window._t);
-      window._t = setTimeout(() => el.classList.add('hidden'), 2800);
+    async function loadCdrConfig() {
+      try {
+        const res = await fetch("./banks_rules.json", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          if (json && Array.isArray(json.banks) && json.banks.length > 0) {
+            configData = json;
+          }
+        }
+      } catch (e) {
+        // Fallback already active
+      }
+      document.getElementById("cdrSyncLabel").textContent = `CDR Rules ${configData.schemaVersion || "2.0"} · ${configData.lastUpdated || "2026-12-01"}`;
+      populateBankSelect();
+      renderAll();
     }
 
-    function formatAUD(n) { return '$' + Math.round(n).toLocaleString('en-AU'); }
-
-    function getDaysLeftInIntro(openDateStr, introMonths) {
-      if (!introMonths) return null;
-      const open = new Date(openDateStr);
-      const exp = new Date(open);
-      exp.setMonth(exp.getMonth() + introMonths);
-      const diff = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
-      return { expDate: exp.toISOString().slice(0, 10), daysLeft: diff };
+    function getBankRule(bankId) {
+      return configData.banks.find(b => b.id === bankId) || configData.banks[0];
     }
 
-    function downloadICS(title, description, dateStr) {
-      const dt = dateStr.replace(/-/g, '');
-      const ics = [
-        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//RateGuard//EN', 'BEGIN:VEVENT',
-        'UID:' + Date.now() + '@rateguard', 'DTSTAMP:' + dt + 'T090000Z', 'DTSTART;VALUE=DATE:' + dt,
-        'SUMMARY:' + title, 'DESCRIPTION:' + description,
-        'BEGIN:VALARM', 'TRIGGER:-P2D', 'ACTION:DISPLAY', 'DESCRIPTION:Reminder', 'END:VALARM',
-        'END:VEVENT', 'END:VCALENDAR'
-      ].join('\r\n');
-      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'rateguard-reminder.ics';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast(t('toastIcs'));
+    function getCurrentDay() {
+      if (state.simDay !== "auto") return parseInt(state.simDay, 10);
+      return new Date().getDate();
     }
 
-    function getCardNickname(item) {
-      if (state.lang === 'zh') return item.nicknameZh || item.nickname || item.nicknameEn || t('defaultNick');
-      return item.nicknameEn || item.nickname || item.nicknameZh || t('defaultNick');
+    function daysBetween(startISO) {
+      const s = new Date(startISO + "T00:00:00");
+      const now = new Date();
+      return Math.max(0, Math.floor((now - s) / 86400000));
     }
 
-    function computeCardStatus(item) {
-      const b = BANK_CATALOG.find(x => x.id === item.bankId) || BANK_CATALOG[0];
-      const capped = Math.min(item.currentBal, b.cap);
-      const introInfo = getDaysLeftInIntro(item.openDate, b.introMonths);
-      const isExpiringSoon = introInfo && introInfo.daysLeft <= 21 && introInfo.daysLeft >= 0;
-      const isExpired = introInfo && introInfo.daysLeft < 0;
-      const activeRate = isExpired ? b.ongoingRate : b.maxRate;
-      const monthLossIfMissed = capped * ((activeRate - b.baseRate) / 100) / 12;
-      const targetBal = item.lastMonthBal + b.growthReq;
-      const growthShortfall = Math.max(0, targetBal - item.currentBal);
-      const growthMet = item.currentBal >= targetBal;
-      const txnsMet = b.txnsReq === 0 || item.txnsDone >= b.txnsReq;
-      const allMet = growthMet && txnsMet && !isExpiringSoon && !isExpired;
-      return { b, capped, introInfo, isExpiringSoon, isExpired, activeRate, monthLossIfMissed, targetBal, growthShortfall, growthMet, txnsMet, allMet };
+    function evaluateCard(card) {
+      const bank = getBankRule(card.bankId);
+      const r = bank.rates;
+      const m = bank.monthlyRules;
+      const daysOpen = daysBetween(card.openDate || todayISO());
+      const curDay = getCurrentDay();
+
+      // 1. Intro rate lifecycle
+      let introDaysLeft = 0;
+      let isIntroExpired = false;
+      let activeMaxRate = r.ongoingRate;
+      if (r.introMonths > 0) {
+        const totalIntroDays = r.introMonths * 30;
+        if (daysOpen <= totalIntroDays) {
+          introDaysLeft = totalIntroDays - daysOpen;
+          activeMaxRate = r.maxRate;
+        } else {
+          isIntroExpired = true;
+          activeMaxRate = r.ongoingRate;
+        }
+      } else {
+        activeMaxRate = r.maxRate;
+      }
+
+      // 2. Eligible transactions & welcome bonus lifecycle
+      const eligibleTxns = (card.txns || []).filter(t => t.eligible);
+      const settledEligibleCount = eligibleTxns.filter(t => t.settled).length;
+      const eligibleSpendSum = eligibleTxns.reduce((acc, t) => acc + Number(t.amount || 0), 0);
+
+      let showWelcomeBonus = false;
+      let welcomeMet = false;
+      if (bank.welcomeBonus && bank.welcomeBonus.active && card.isNewCustomer) {
+        welcomeMet = eligibleSpendSum >= bank.welcomeBonus.minSpendAud;
+        if (daysOpen <= bank.welcomeBonus.windowDays && !welcomeMet) {
+          showWelcomeBonus = true;
+        }
+      }
+
+      // 3. Monthly rules evaluation
+      const netGrowth = card.savingsBalance - card.monthStartBalance;
+      const growthOk = m.growthRequired > 0 ? netGrowth >= m.growthRequired : true;
+      const depositOk = m.minDepositAud > 0 ? card.depositedThisMonth >= m.minDepositAud : true;
+      const withdrawalBroken = m.zeroWithdrawals && card.withdrawnThisMonth > 0;
+      const txnsOk = m.txnsRequired > 0 ? settledEligibleCount >= m.txnsRequired : true;
+      const manualOk = (m.txnsRequired === 0 && !bank.isZeroHoop) ? (card.manualChecked || (growthOk && depositOk && !withdrawalBroken)) : true;
+
+      const allMet = !withdrawalBroken && growthOk && depositOk && txnsOk && manualOk;
+
+      // Broken-rule detection (zero-withdrawal breached or late-month unrecoverable)
+      const isBrokenRule = withdrawalBroken || (curDay >= 28 && !allMet && !bank.isZeroHoop && m.txnsRequired === 0 && !growthOk);
+
+      // 4. Cap Overflow calculation
+      const cap = r.cap || 0;
+      const overflowAmt = cap > 0 && card.savingsBalance > cap ? (card.savingsBalance - cap) : 0;
+      const eligibleBalance = cap > 0 ? Math.min(card.savingsBalance, cap) : card.savingsBalance;
+      const overflowDailyLoss = overflowAmt * ((activeMaxRate - r.baseRate) / 100) / 365;
+
+      // 5. Pending cutoff alert
+      const nearCutoff = !allMet && !isBrokenRule && curDay >= (m.settlementCutoffDay || 26);
+
+      // 6. Monthly & Annual interest calculation
+      const effectiveRate = allMet ? activeMaxRate : r.baseRate;
+      const monthlyBase = (card.savingsBalance * (r.baseRate / 100)) / 12;
+      const monthlyMax = (eligibleBalance * (activeMaxRate / 100) + overflowAmt * (r.baseRate / 100)) / 12;
+      const monthlyEarned = (eligibleBalance * (effectiveRate / 100) + overflowAmt * (r.baseRate / 100)) / 12;
+      const monthlyProtected = Math.max(0, monthlyEarned - monthlyBase);
+
+      return {
+        bank,
+        daysOpen,
+        introDaysLeft,
+        isIntroExpired,
+        activeMaxRate,
+        effectiveRate,
+        settledEligibleCount,
+        eligibleSpendSum,
+        showWelcomeBonus,
+        netGrowth,
+        growthOk,
+        depositOk,
+        withdrawalBroken,
+        txnsOk,
+        allMet,
+        isBrokenRule,
+        overflowAmt,
+        overflowDailyLoss,
+        nearCutoff,
+        monthlyBase,
+        monthlyMax,
+        monthlyEarned,
+        monthlyProtected
+      };
     }
 
-    function buildCardHTML(item, wrapperClass, extraAttr = '') {
-      const isZh = state.lang === 'zh';
-      const st = computeCardStatus(item);
-      const b = st.b;
-      const bankName = isZh ? b.nameZh : b.nameEn;
-      const cardNick = getCardNickname(item);
-      const maskedNum = item.last4 ? `•••• ${item.last4}` : '•••• ••••';
-      const isFlipped = !!state.flippedMap[item.uid];
-      const d25 = new Date(today.getFullYear(), today.getMonth(), 25).toISOString().slice(0, 10);
-
-      return `
-        <div class="${wrapperClass} ${isFlipped ? 'is-flipped' : ''}" data-uid="${item.uid}" ${extraAttr}>
-          <div class="card-flipper">
-
-            <!-- FRONT FACE: APPLE WALLET REFINED CARD -->
-            <div class="card-face card-face-front p-4 sm:p-5 flex flex-col justify-between text-white select-none"
-                 style="background: linear-gradient(145deg, ${b.brandBg} 0%, ${b.brandDark} 100%);">
-
-              <div class="flex items-start justify-between gap-2">
-                <div class="flex items-center gap-3 min-w-0">
-                  ${BANK_LOGOS[b.id] || ''}
-                  <div class="min-w-0">
-                    <div class="text-lg sm:text-xl font-bold tracking-tight leading-tight truncate">${bankName}</div>
-                    <div class="text-xs sm:text-sm font-medium text-white/85 truncate">${cardNick}${item.holder && item.holder !== 'self' ? ` · ${t(item.holder === 'joint' ? 'holderJoint' : 'holderPartner')}` : ''}</div>
-                  </div>
-                </div>
-                <div class="text-right shrink-0">
-                  <div class="text-2xl sm:text-3xl font-bold tracking-tight leading-none">${st.activeRate.toFixed(2)}%</div>
-                  <div class="mt-1 flex items-center justify-end gap-1.5">
-                    ${!st.allMet ? `<span class="px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-white text-[11px] font-semibold">${b.txnsReq > 0 && !st.txnsMet ? `${item.txnsDone}/${b.txnsReq}` : b.growthReq > 0 && !st.growthMet ? `-${formatAUD(st.growthShortfall)}` : (isZh ? '到期' : 'Exp')}</span>` : ''}
-                    <span class="text-xs font-medium text-white/80">${t('tapToFlip')}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex items-center justify-between gap-3 my-1">
-                <div class="flex items-center gap-3">
-                  <div class="emv-chip shrink-0"></div>
-                  <div class="font-mono text-xl sm:text-2xl font-bold tracking-widest">${maskedNum}</div>
-                </div>
-              </div>
-
-              <div>
-                ${b.txnsReq > 0 ? `
-                  <div class="bg-black/25 backdrop-blur-md rounded-2xl p-3 border border-white/15 flex items-center justify-between gap-3">
-                    <div class="flex-1 min-w-0 space-y-1.5">
-                      <div class="text-sm sm:text-base font-semibold">${t('frontTxnLabel')} <span class="font-bold ml-1">${item.txnsDone} / ${b.txnsReq}</span></div>
-                      <div class="w-full h-2 bg-white/20 rounded-full overflow-hidden">
-                        <div class="h-full ${st.txnsMet ? 'bg-[#34C759]' : 'bg-white'} transition-all" style="width:${Math.min(100, Math.round((item.txnsDone / b.txnsReq) * 100))}%"></div>
-                      </div>
-                    </div>
-                    <button type="button" data-txn-uid="${item.uid}" class="txn-btn px-5 py-2.5 rounded-xl bg-white text-[#1C1C1E] hover:bg-white/90 text-2xl font-bold shadow-md shrink-0 active:scale-95 transition">+1</button>
-                  </div>
-                ` : b.growthReq > 0 ? `
-                  <div class="bg-black/25 backdrop-blur-md rounded-2xl p-3 border border-white/15 flex items-center justify-between gap-3">
-                    <div class="text-sm sm:text-base font-semibold">
-                      ${st.growthMet ? t('frontGrowthMet') : `${t('frontGrowthNeed')} <span class="font-bold text-lg ml-1">${formatAUD(st.growthShortfall)}</span>`}
-                    </div>
-                    ${!st.growthMet ? `
-                      <button type="button" data-ics-title="${t('icsTitlePrefix')}${bankName}" data-ics-desc="${t('icsDescPrefix')}${formatAUD(st.monthLossIfMissed)}" data-ics-date="${d25}" class="ics-btn px-3.5 py-2 rounded-xl bg-white text-[#1C1C1E] text-xs sm:text-sm font-semibold shrink-0 shadow-sm">
-                        ${t('frontRemindBtn')}
-                      </button>
-                    ` : ''}
-                  </div>
-                ` : st.introInfo ? `
-                  <div class="bg-black/25 backdrop-blur-md rounded-2xl p-3 border border-white/15 flex items-center justify-between gap-2">
-                    <span class="text-sm sm:text-base font-semibold truncate">
-                      ${st.isExpired ? `${t('frontIntroEnded')} ${b.ongoingRate.toFixed(2)}%` : `${t('frontIntroLeft')} ${st.introInfo.daysLeft} ${t('frontIntroDays')}`}
-                    </span>
-                    ${st.isExpiringSoon || st.isExpired ? `
-                      <button type="button" class="switch-offer-btn px-3.5 py-2 rounded-xl bg-white text-[#1C1C1E] text-xs sm:text-sm font-semibold shrink-0">${t('frontSwitchBtn')}</button>
-                    ` : ''}
-                  </div>
-                ` : `
-                  <div class="bg-black/20 rounded-2xl p-3 border border-white/15 text-sm sm:text-base font-semibold">${t('frontNoHoop')}</div>
-                `}
-              </div>
-            </div>
-
-            <!-- BACK FACE: CLEAN APPLE-CARD DETAIL -->
-            <div class="card-face card-face-back flex flex-col justify-between text-[#1C1C1E] select-none">
-              <div class="bg-[#1C1C1E] h-10 w-full flex items-center justify-between px-4 text-white shrink-0">
-                <span class="text-sm font-semibold truncate">${bankName} · ${maskedNum}</span>
-                <span class="text-sm font-semibold text-[#34C759] shrink-0">${t('flipToFront')}</span>
-              </div>
-
-              <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-2.5">
-                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-black/10">
-                  <div>
-                    <div class="text-xs font-medium text-[#636366]">${t('backBalLabel')}</div>
-                    <div class="text-3xl font-bold text-[#1C1C1E] tracking-tight leading-tight">${formatAUD(item.currentBal)}</div>
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" data-bal-uid="${item.uid}" data-delta="-100" class="bal-adj-btn px-3.5 py-2 rounded-xl bg-[#F2F2F7] hover:bg-black/10 text-[#1C1C1E] text-sm font-semibold">-$100</button>
-                    <button type="button" data-bal-uid="${item.uid}" data-delta="100" class="bal-adj-btn px-3.5 py-2 rounded-xl bg-[#007AFF] hover:opacity-90 text-white text-sm font-semibold">+$100</button>
-                  </div>
-                </div>
-
-                <div class="flex items-center justify-between gap-2 pt-1">
-                  <div class="text-xs sm:text-sm font-medium text-[#636366] leading-snug">
-                    <div>${t('backBaseline')} ${formatAUD(item.lastMonthBal)}</div>
-                    <div class="text-[#1C1C1E] font-semibold">${t('backTarget')} ${formatAUD(st.targetBal)} <span class="text-[11px] font-normal text-[#636366]">(${b.growthReq > 0 ? t('calNote') : ''})</span></div>
-                  </div>
-                  <button type="button" data-del="${item.uid}" class="del-btn px-3.5 py-2 rounded-xl bg-[#FFF2F2] hover:bg-[#FFE5E5] text-[#FF3B30] text-xs sm:text-sm font-semibold shrink-0">${t('backDeleteBtn')}</button>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      `;
-    }
-
-    function bumpWalletBadge() {
-      const btn = document.getElementById('wallet-toggle-btn');
-      btn.classList.remove('wallet-bump');
-      void btn.offsetWidth;
-      btn.classList.add('wallet-bump');
+    function fmtMoney(n, decimals = 0) {
+      return "$" + Number(n || 0).toLocaleString("en-AU", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
     }
 
     function renderAll() {
-      const isWallet = state.viewMode === 'wallet';
-      const isRadar = state.viewMode === 'radar';
-
-      document.getElementById('sec-cards').classList.toggle('hidden', isRadar);
-      document.getElementById('sec-radar').classList.toggle('hidden', !isRadar);
-      document.getElementById('task-mode-stage').classList.toggle('hidden', isWallet);
-      document.getElementById('wallet-mode-stage').classList.toggle('hidden', !isWallet);
-
-      const wBtn = document.getElementById('wallet-toggle-btn');
-      wBtn.textContent = isWallet ? t('walletBtnClose') : `${t('walletBtnOpen')} (${state.tracked.length})`;
-
-      document.getElementById('lbl-stage-title').textContent = isWallet ? t('stageTitleWallet') : t('stageTitleTasks');
-      document.getElementById('lbl-stage-sub').textContent = isWallet ? t('stageSubWallet') : t('stageSubTasks');
-
-      let dailyFull = 0, dailyBase = 0;
-      state.tracked.forEach(item => {
-        const s = computeCardStatus(item);
-        dailyFull += (s.capped * (s.activeRate / 100)) / 365;
-        dailyBase += (s.capped * (s.b.baseRate / 100)) / 365;
-      });
-      const dailyExtra = Math.max(0, dailyFull - dailyBase);
-      const monthSaved = dailyExtra * today.getDate();
-
-      document.getElementById('lbl-daily-title').textContent = t('dailyTitle');
-      document.getElementById('val-daily-extra').textContent = '+$' + dailyExtra.toFixed(2);
-      document.getElementById('lbl-daily-perday').textContent = t('dailyPerDay');
-      document.getElementById('lbl-daily-vs').textContent = `${t('dailyVsBase')}: $${dailyBase.toFixed(2)} → $${dailyFull.toFixed(2)}${t('dailyPerDay')}`;
-      document.getElementById('lbl-month-saved').textContent = t('dailyMonthSaved');
-      document.getElementById('val-month-saved').textContent = '+$' + Math.round(monthSaved).toLocaleString('en-AU');
-      document.getElementById('lbl-annual-saved').textContent = t('annualSavedLbl');
-      document.getElementById('val-annual-saved').textContent = '+$' + Math.round(dailyExtra * 365).toLocaleString('en-AU');
-      document.getElementById('daily-interest-banner').classList.toggle('hidden', isRadar);
-
-      const pending = state.tracked.filter(item => !computeCardStatus(item).allMet);
-      const carousel = document.getElementById('card-carousel');
-
-      if (pending.length === 0) {
-        carousel.innerHTML = `<div class="w-full max-w-[460px] mx-auto bg-white rounded-2xl p-7 text-center text-base font-semibold text-[#1C1C1E] border border-black/10 shadow-sm">${t('allDoneBanner')}</div>`;
-      } else {
-        if (!pending.some(x => x.uid === state.selectedUid)) state.selectedUid = pending[0].uid;
-        carousel.innerHTML = pending.map((item, idx) => {
-          const isF = state.selectedUid === item.uid;
-          return buildCardHTML(item, `card-scene ${isF ? 'is-focused' : ''}`, `style="z-index:${idx + 1};"`);
-        }).join('');
-      }
-
-      const fanTrack = document.getElementById('wallet-fan-track');
-      if (!state.tracked.some(x => x.uid === state.focusedFanUid) && state.tracked.length > 0) {
-        state.focusedFanUid = state.tracked[0].uid;
-      }
-      fanTrack.innerHTML = state.tracked.map((item, idx) => {
-        const isF = state.focusedFanUid === item.uid;
-        return buildCardHTML(item, `fan-card-wrap ${isF ? 'is-focused' : ''}`, `style="z-index:${idx + 1};"`);
-      }).join('');
+      renderHero();
+      renderStack();
+      renderCalc();
+      renderRates();
+      applyLanguageText();
     }
 
-    function renderOffers() {
-      const isZh = state.lang === 'zh';
-      const q = (state.offerSearch || '').trim().toLowerCase();
-      const big4Ids = ['cba', 'westpac', 'anz_plus', 'nab', 'stgeorge', 'bankwest'];
-      const filtered = BANK_CATALOG.filter(b => {
-        if (state.offerFilter === 'nohoop' && (b.growthReq > 0 || b.txnsReq > 0)) return false;
-        if (state.offerFilter === 'big4' && !big4Ids.includes(b.id)) return false;
-        if (q && !(b.nameEn.toLowerCase().includes(q) || b.nameZh.toLowerCase().includes(q) || b.shortName.toLowerCase().includes(q))) return false;
-        return true;
+    function renderHero() {
+      let totalBal = 0, totalBaseM = 0, totalMaxM = 0, totalProtectedM = 0;
+      let cutoffCount = 0, overflowCount = 0, brokenCount = 0;
+      const breakdownRows = [];
+
+      state.cards.forEach(c => {
+        const ev = evaluateCard(c);
+        totalBal += c.savingsBalance;
+        totalBaseM += ev.monthlyBase;
+        totalMaxM += ev.monthlyMax;
+        totalProtectedM += ev.monthlyProtected;
+        if (ev.nearCutoff) cutoffCount++;
+        if (ev.overflowAmt > 0) overflowCount++;
+        if (ev.isBrokenRule) brokenCount++;
+
+        breakdownRows.push(`
+          <div class="breakdown-item">
+            <span>${ev.bank.bankName} · ${c.nickname} (${c.last4 ? "•••• " + c.last4 : (state.lang === "zh" ? "未设尾号" : "No last4")})</span>
+            <strong>${state.hideBalances ? "••••••" : fmtMoney(c.savingsBalance)}</strong>
+          </div>
+        `);
       });
-      document.getElementById('offer-search').placeholder = isZh ? '搜索银行（如 ING / CommBank / 中国银行）' : 'Search bank (e.g. ING / CommBank / Macquarie)';
-      document.querySelectorAll('.ofilter-btn').forEach(btn => {
-        const f = btn.getAttribute('data-ofilter');
-        const active = state.offerFilter === f;
-        btn.className = active
-          ? 'ofilter-btn px-4 py-2 rounded-full bg-[#1C1C1E] text-white text-sm font-semibold'
-          : 'ofilter-btn px-4 py-2 rounded-full bg-white border border-black/10 text-[#1C1C1E] text-sm font-semibold hover:bg-black/5';
-        if (f === 'all') btn.textContent = isZh ? `全部 (${BANK_CATALOG.length})` : `All (${BANK_CATALOG.length})`;
-        if (f === 'nohoop') btn.textContent = isZh ? '零条件' : 'Zero Hoops';
-        if (f === 'big4') btn.textContent = isZh ? '四大行' : 'Big 4';
-      });
-      document.getElementById('offers-grid').innerHTML = filtered.map(b => `
-        <div class="w-full rounded-[20px] p-5 text-white flex flex-col justify-between select-none"
-             style="aspect-ratio: 1.586 / 1; background: linear-gradient(145deg, ${b.brandBg} 0%, ${b.brandDark} 100%); box-shadow: 0 14px 28px -10px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.25);">
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-3 min-w-0">
-              ${BANK_LOGOS[b.id] || ''}
-              <div class="min-w-0">
-                <div class="text-lg font-bold tracking-tight truncate">${isZh ? b.nameZh : b.nameEn}</div>
-                <span class="inline-block mt-0.5 text-xs font-medium bg-white/20 px-2.5 py-0.5 rounded-full">${isZh ? b.tagZh : b.tagEn}</span>
+
+      document.getElementById("heroTotalVal").textContent = state.hideBalances ? "••••••" : fmtMoney(totalBal);
+      document.getElementById("breakdownDrawer").innerHTML = breakdownRows.join("");
+
+      document.getElementById("barBaseLabel").textContent = `${state.lang === "zh" ? "基础利率" : "Base"}: ${fmtMoney(totalBaseM)}/m`;
+      document.getElementById("barBonusLabel").textContent = `${state.lang === "zh" ? "满额高息" : "Max Bonus"}: ${fmtMoney(totalMaxM)}/m`;
+
+      const ratio = totalMaxM > 0 ? Math.min(100, Math.round(((totalBaseM + totalProtectedM) / totalMaxM) * 100)) : 100;
+      document.getElementById("heroProgressFill").style.width = ratio + "%";
+
+      document.getElementById("heroMonthVal").textContent = fmtMoney(totalProtectedM, 0);
+      document.getElementById("heroYearVal").textContent = fmtMoney(totalProtectedM * 12, 0);
+
+      const alerts = [];
+      if (brokenCount > 0) alerts.push(`<span class="hero-alert-pill danger">${brokenCount} ${state.lang === "zh" ? "张卡本月已破功 · 建议止损搬家" : "Broken Rule · Stop-Loss"}</span>`);
+      if (overflowCount > 0) alerts.push(`<span class="hero-alert-pill">${overflowCount} ${state.lang === "zh" ? "张卡超出计息上限" : "Cap Overflow"}</span>`);
+      if (cutoffCount > 0) alerts.push(`<span class="hero-alert-pill">${cutoffCount} ${state.lang === "zh" ? "张卡临近 Pending 截止日" : "Near Cutoff"}</span>`);
+      document.getElementById("heroAlerts").innerHTML = alerts.join("");
+    }
+
+    function renderStack() {
+      const el = document.getElementById("cardStack");
+      const zh = state.lang === "zh";
+      el.innerHTML = state.cards.map(card => {
+        const ev = evaluateCard(card);
+        const b = ev.bank;
+        const isExp = state.expandedId === card.uid;
+        const isFlip = state.flippedId === card.uid;
+        const last4Text = card.last4 ? `•••• ${card.last4}` : (zh ? "未设尾号" : "No last4");
+        const grad = `linear-gradient(135deg, ${b.brandColor} 0%, ${b.brandAccent} 100%)`;
+
+        // Dynamic lifecycle modules
+        let welcomeHtml = "";
+        if (ev.showWelcomeBonus && b.welcomeBonus) {
+          const pct = Math.min(100, Math.round((ev.eligibleSpendSum / b.welcomeBonus.minSpendAud) * 100));
+          welcomeHtml = `
+            <div class="rule-banner bonus">
+              <div style="display:flex; justify-content:space-between; font-weight:700; margin-bottom:4px;">
+                <span>${zh ? `新户福利：${b.welcomeBonus.windowDays}天消费$${b.welcomeBonus.minSpendAud}奖$${b.welcomeBonus.rewardAud}` : `Welcome: Spend $${b.welcomeBonus.minSpendAud} in ${b.welcomeBonus.windowDays}d -> $${b.welcomeBonus.rewardAud}`}</span>
+                <span>${fmtMoney(ev.eligibleSpendSum, 2)} / ${fmtMoney(b.welcomeBonus.minSpendAud)}</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+            </div>
+          `;
+        }
+
+        let introHtml = "";
+        if (b.rates.introMonths > 0) {
+          if (!ev.isIntroExpired) {
+            introHtml = `<div class="rule-banner">${zh ? `迎新高息剩余 ${ev.introDaysLeft} 天（当前 ${ev.activeMaxRate.toFixed(2)}%，到期后 ${b.rates.ongoingRate.toFixed(2)}%）` : `Intro rate: ${ev.introDaysLeft}d left (${ev.activeMaxRate.toFixed(2)}% -> ${b.rates.ongoingRate.toFixed(2)}%)`}</div>`;
+          } else {
+            introHtml = `<div class="rule-banner warn">${zh ? `迎新期已结束，已自动切回常规利率 ${b.rates.ongoingRate.toFixed(2)}%，建议去「全澳利率」换卡。` : `Intro expired; switched to ${b.rates.ongoingRate.toFixed(2)}%. Compare higher rates.`}</div>`;
+          }
+        }
+
+        let alertHtml = "";
+        if (ev.isBrokenRule) {
+          const stopTargets = configData.stopLossTargets || [];
+          const t0 = stopTargets[0] ? `${stopTargets[0].bankName} (${stopTargets[0].rate}%)` : "AMP GO Save (5.75%)";
+          const t1 = stopTargets[1] ? `${stopTargets[1].bankName} (${stopTargets[1].rate}%)` : "Macquarie (5.50%)";
+          alertHtml += `<div class="rule-banner danger"><strong>${zh ? "本月奖励已破功 · 止损建议" : "Rule Broken · Stop-Loss"}</strong><br>${zh ? `当前仅剩基础利率 ${b.rates.baseRate}%。建议将剩余 ${state.hideBalances ? "资金" : fmtMoney(card.savingsBalance)} 暂转入零门槛 ${t0} 或 ${t1} 止损，下月 1 号再转回。` : `Dropping to ${b.rates.baseRate}%. Move remaining cash to zero-hoop ${t0} or ${t1} until month-end.`}</div>`;
+        } else if (ev.nearCutoff) {
+          alertHtml += `<div class="rule-banner warn">${zh ? `临近月末入账截止日（${b.monthlyRules.settlementCutoffDay} 号后刷卡可能 Pending 不计入），建议提前完成或补刷 1 笔兜底！` : `Near month-end settlement cutoff (day ${b.monthlyRules.settlementCutoffDay}+). Pending txns may miss bonus!`}</div>`;
+        }
+
+        if (ev.overflowAmt > 0) {
+          alertHtml += `<div class="rule-banner warn">${zh ? `超出计息上限 ${fmtMoney(ev.overflowAmt)}（上限 ${fmtMoney(b.rates.cap)}），每天白丢约 $${ev.overflowDailyLoss.toFixed(2)}，建议分流至第二张卡。` : `Cap overflow by ${fmtMoney(ev.overflowAmt)} (cap ${fmtMoney(b.rates.cap)}). Losing ~$${ev.overflowDailyLoss.toFixed(2)}/day.`}</div>`;
+        }
+
+        if (b.monthlyRules.penaltyTiming === "next_month") {
+          alertHtml += `<div class="rule-banner">${zh ? "规则提示：此账户本月达标保的是【下个月】的奖励利息。" : "Penalty timing: Qualifying this month unlocks NEXT month's bonus."}</div>`;
+        }
+        if (card.holder === "Joint" && b.supportsJoint === false) {
+          alertHtml += `<div class="rule-banner danger">${zh ? `资格预警：${b.savingsAccount} 仅限个人单名开户，不支持联名（Joint）享受高息！` : `Eligibility alert: ${b.savingsAccount} does NOT support Joint accounts for bonus interest!`}</div>`;
+        }
+
+        const txnRequired = b.monthlyRules.txnsRequired;
+        const primaryActionBtn = txnRequired > 0
+          ? `<button class="btn-glass solid" onclick="event.stopPropagation(); openTxnModal('${card.uid}')">+ ${zh ? `记一笔消费 (${ev.settledEligibleCount}/${txnRequired})` : `Log Spend (${ev.settledEligibleCount}/${txnRequired})`}</button>`
+          : (!b.isZeroHoop
+              ? `<button class="btn-glass solid" onclick="event.stopPropagation(); toggleManualCheck('${card.uid}')">${ev.allMet ? (zh ? "本月已达标 ✓" : "Qualified ✓") : (zh ? "点此打卡达标" : "Mark Qualified")}</button>`
+              : `<button class="btn-glass solid" onclick="event.stopPropagation(); openBalanceModal('${card.uid}')">${zh ? "大额存取" : "Deposit / Withdraw"}</button>`);
+
+        const recentTxnsHtml = (card.txns || []).slice().reverse().slice(0, 5).map(t => `
+          <div class="txn-row">
+            <div>
+              <strong>${fmtMoney(t.amount, 2)}</strong> · ${t.note || t.cat}
+              ${!t.settled ? `<span class="badge-pending">Pending</span>` : ""}
+            </div>
+            <span class="${t.eligible ? "badge-ok" : "badge-no"}">${t.eligible ? (zh ? "有效 ✓" : "Valid") : (zh ? "已忽略 ✕" : "Excluded")}</span>
+          </div>
+        `).join("") || `<div style="font-size:12px; color:var(--text-tertiary);">${zh ? "暂无日常消费记录" : "No everyday transactions yet"}</div>`;
+
+        return `
+          <div class="wallet-card-wrap ${isExp ? "expanded" : ""} ${isFlip ? "flipped" : ""}" id="${card.uid}">
+            <div class="wallet-card-inner">
+              <!-- FRONT -->
+              <div class="card-face card-front" style="background:${grad};" onclick="toggleExpand('${card.uid}')">
+                <div class="card-header">
+                  <div>
+                    <div class="bank-badge-row">
+                      <span class="bank-name">${b.bankName}</span>
+                      <span class="holder-tag">${card.holder}</span>
+                      <span class="last4-tag">${last4Text}</span>
+                    </div>
+                    <div class="dual-pair-label">
+                      <span>${b.savingsAccount}</span>
+                      <span>+</span>
+                      <span>${b.everydayAccount}</span>
+                    </div>
+                  </div>
+                  <div class="rate-pill">
+                    <div class="rate-big">${ev.effectiveRate.toFixed(2)}%</div>
+                    <div class="rate-sub">${ev.allMet ? (zh ? "已保住高息" : "Bonus Active") : (zh ? `跌回基础 ${b.rates.baseRate}%` : `Base ${b.rates.baseRate}%`)}</div>
+                  </div>
+                </div>
+
+                <div class="card-body-expanded">
+                  <div class="dual-summary-grid">
+                    <div class="mini-glass">
+                      <div class="mini-glass-label">${zh ? "储蓄余额 · 净增长" : "Savings · Net Growth"}</div>
+                      <div class="mini-glass-val">${state.hideBalances ? "••••••" : fmtMoney(card.savingsBalance)} <span style="font-size:12px; opacity:0.85;">(${ev.netGrowth >= 0 ? "+" : ""}${fmtMoney(ev.netGrowth)})</span></div>
+                    </div>
+                    <div class="mini-glass">
+                      <div class="mini-glass-label">${zh ? "日常消费账户任务" : "Everyday Account"}</div>
+                      <div class="mini-glass-val">${txnRequired > 0 ? `${ev.settledEligibleCount} / ${txnRequired} ${zh ? "笔" : "txns"}` : (b.isZeroHoop ? (zh ? "零条件" : "No Hoops") : (ev.allMet ? (zh ? "已达标" : "Met") : (zh ? "待确认" : "Pending")))}</div>
+                    </div>
+                  </div>
+
+                  ${welcomeHtml}
+                  ${introHtml}
+                  ${alertHtml}
+
+                  <div class="card-actions-row">
+                    ${primaryActionBtn}
+                    <button class="btn-glass" onclick="event.stopPropagation(); downloadIcsReminder('${card.uid}')">${zh ? `日历提醒 (${b.monthlyRules.settlementCutoffDay || 26}号)` : `Calendar (.ics)`}</button>
+                    <button class="btn-glass" onclick="event.stopPropagation(); toggleFlip('${card.uid}')">${zh ? "管理 / 规则" : "Manage"}</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- BACK -->
+              <div class="card-face card-back">
+                <div class="back-top">
+                  <div>
+                    <strong style="font-size:16px;">${b.bankName} · ${card.nickname}</strong>
+                    <div style="font-size:12px; color:var(--text-secondary);">${last4Text} · ${b.savingsAccount}</div>
+                  </div>
+                  <button class="pill-btn" onclick="toggleFlip('${card.uid}')">${zh ? "翻回正面" : "Done"}</button>
+                </div>
+
+                <div class="zone-box">
+                  <div class="zone-title">
+                    <span>${zh ? "1. 储蓄账户（大额存取与净增长）" : "1. Savings Account"}</span>
+                    <span>${state.hideBalances ? "••••••" : fmtMoney(card.savingsBalance)}</span>
+                  </div>
+                  <div style="font-size:12.5px; color:var(--text-secondary); margin-bottom:10px;">
+                    ${zh ? `月初基准 ${fmtMoney(card.monthStartBalance)} · 本月净增 ${fmtMoney(ev.netGrowth)}（不含利息）` : `Start ${fmtMoney(card.monthStartBalance)} · Net ${fmtMoney(ev.netGrowth)} (excl. interest)`}
+                  </div>
+                  <div class="btn-row">
+                    <button class="btn-ios" style="flex:1;" onclick="openBalanceModal('${card.uid}')">${zh ? "大额存取 / 设余额" : "Large Deposit / Withdraw"}</button>
+                  </div>
+                </div>
+
+                <div class="zone-box">
+                  <div class="zone-title">
+                    <span>${zh ? `2. 日常消费账户 (${b.everydayAccount})` : `2. Everyday (${b.everydayAccount})`}</span>
+                    <span>${txnRequired > 0 ? `${ev.settledEligibleCount}/${txnRequired}` : ""}</span>
+                  </div>
+                  <div class="btn-row" style="margin-bottom:8px;">
+                    <button class="btn-ios secondary" style="flex:1;" onclick="openTxnModal('${card.uid}')">+ ${zh ? "记一笔消费 ($4.20...)" : "Log Purchase"}</button>
+                    <button class="btn-ios secondary" onclick="undoLastTxn('${card.uid}')">${zh ? "撤销 -1" : "Undo -1"}</button>
+                  </div>
+                  <div class="txn-list">${recentTxnsHtml}</div>
+                </div>
+
+                <div class="zone-box">
+                  <div class="zone-title"><span>${zh ? "3. 银行真实细则与防踩坑" : "3. Official Rules"}</span></div>
+                  <p style="font-size:12.5px; line-height:1.5; margin:0 0 10px; color:var(--text-secondary);">${zh ? b.monthlyRules.summaryZh : b.monthlyRules.summaryEn}</p>
+                  <div class="btn-row">
+                    <a class="btn-ios secondary" style="flex:1; text-decoration:none;" href="${b.officialUrl}" target="_blank" rel="noopener">${zh ? "查看银行官网条款" : "Official T&Cs"} ↗</a>
+                    <button class="btn-ios danger" onclick="removeCard('${card.uid}')">${zh ? "移除此卡" : "Remove"}</button>
+                  </div>
+                </div>
               </div>
             </div>
-            <div class="text-2xl sm:text-3xl font-bold leading-none shrink-0">${b.maxRate.toFixed(2)}%</div>
           </div>
+        `;
+      }).join("");
+    }
 
-          <div class="flex items-center justify-between gap-2 my-1">
-            <div class="emv-chip shrink-0"></div>
-            <div class="text-xs sm:text-sm font-medium text-white/85">${t('capLabel')} ${formatAUD(b.cap)}</div>
-          </div>
+    function toggleExpand(uid) {
+      if (state.flippedId === uid) return;
+      state.expandedId = state.expandedId === uid ? null : uid;
+      saveState();
+      renderStack();
+    }
 
-          <div class="bg-black/25 backdrop-blur-md rounded-xl p-2.5 border border-white/15 flex items-center justify-between gap-2">
-            <span class="text-xs sm:text-sm font-medium truncate">${isZh ? b.taskZh : b.taskEn}</span>
-            <a href="${b.url}" target="_blank" rel="noopener" class="px-3.5 py-1.5 rounded-lg bg-white text-[#1C1C1E] text-xs sm:text-sm font-semibold shrink-0 hover:bg-white/90 transition">
-              ${t('openAccountBtn')}
-            </a>
-          </div>
-        </div>
-      `).join('');
+    function toggleFlip(uid) {
+      state.flippedId = state.flippedId === uid ? null : uid;
+      state.expandedId = uid;
+      saveState();
+      renderStack();
+    }
+
+    function toggleHideBalances() {
+      state.hideBalances = !state.hideBalances;
+      saveState();
+      renderAll();
+    }
+
+    function toggleBreakdown() {
+      document.getElementById("breakdownDrawer").classList.toggle("open");
+    }
+
+    function updateSimDay(val) {
+      state.simDay = val;
+      saveState();
+      renderAll();
+    }
+
+    function toggleManualCheck(uid) {
+      const c = state.cards.find(x => x.uid === uid);
+      if (c) {
+        c.manualChecked = !c.manualChecked;
+        saveState();
+        renderAll();
+      }
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.getElementById("viewWallet").classList.toggle("hidden", tab !== "wallet");
+      document.getElementById("viewCalc").classList.toggle("hidden", tab !== "calc");
+      document.getElementById("viewRates").classList.toggle("hidden", tab !== "rates");
     }
 
     function populateBankSelect() {
-      const isZh = state.lang === 'zh';
-      const bankSel = document.getElementById('inp-bank');
-      const prev = bankSel.value;
-      bankSel.innerHTML = BANK_CATALOG.map(b => `<option value="${b.id}">${isZh ? b.nameZh : b.nameEn} (${b.maxRate.toFixed(2)}%)</option>`).join('');
-      if (prev) bankSel.value = prev;
-      const cSel = document.getElementById('calc-bank-sel');
-      if (cSel) {
-        const cp = cSel.value;
-        cSel.innerHTML = BANK_CATALOG.map(b => `<option value="${b.id}">${isZh ? b.nameZh : b.nameEn} (${b.maxRate.toFixed(2)}%)</option>`).join('');
-        if (cp) cSel.value = cp;
+      const sel = document.getElementById("newBankId");
+      sel.innerHTML = configData.banks.map(b => {
+        const closedNote = b.closedToNewFrom ? " [已停新申/老户可用]" : "";
+        return `<option value="${b.id}">${b.bankName} — ${b.savingsAccount} (${b.rates.maxRate.toFixed(2)}%)${closedNote}</option>`;
+      }).join("");
+      document.getElementById("newOpenDate").value = todayISO();
+    }
+
+    function onBankSelectChange() {
+      const b = getBankRule(document.getElementById("newBankId").value);
+      document.getElementById("newNickname").value = b.bankName + " " + (state.lang === "zh" ? "储蓄卡" : "Saver");
+    }
+
+    function openAddModal() {
+      if (state.cards.length >= 1 && !state.isPro) {
+        openProModal();
+        return;
+      }
+      onBankSelectChange();
+      document.getElementById("addModal").classList.add("open");
+    }
+
+    function confirmAddCard() {
+      const bankId = document.getElementById("newBankId").value;
+      const b = getBankRule(bankId);
+      const bal = Math.max(0, parseFloat(document.getElementById("newBalance").value) || 0);
+      const newCard = {
+        uid: "card_" + Date.now(),
+        bankId,
+        nickname: document.getElementById("newNickname").value.trim() || b.bankName,
+        last4: document.getElementById("newLast4").value.replace(/\D/g, "").slice(0, 4),
+        holder: document.getElementById("newHolder").value,
+        openDate: document.getElementById("newOpenDate").value || todayISO(),
+        isNewCustomer: document.getElementById("newIsNewCustomer").checked,
+        savingsBalance: bal,
+        monthStartBalance: bal,
+        depositedThisMonth: 0,
+        withdrawnThisMonth: 0,
+        manualChecked: false,
+        txns: []
+      };
+      state.cards.push(newCard);
+      state.expandedId = newCard.uid;
+      state.flippedId = null;
+      saveState();
+      closeModal("addModal");
+      renderAll();
+    }
+
+    function openBalanceModal(uid) {
+      state.activeCardId = uid;
+      document.getElementById("balModalInput").value = "";
+      document.getElementById("balanceModal").classList.add("open");
+    }
+
+    function applyBalanceAction(type) {
+      const card = state.cards.find(c => c.uid === state.activeCardId);
+      const amt = parseFloat(document.getElementById("balModalInput").value);
+      if (!card || isNaN(amt) || amt < 0) return;
+
+      if (type === "deposit") {
+        card.savingsBalance += amt;
+        card.depositedThisMonth += amt;
+      } else if (type === "withdraw") {
+        card.savingsBalance = Math.max(0, card.savingsBalance - amt);
+        card.withdrawnThisMonth += amt;
+      } else if (type === "set") {
+        const diff = amt - card.savingsBalance;
+        if (diff > 0) card.depositedThisMonth += diff;
+        if (diff < 0) card.withdrawnThisMonth += Math.abs(diff);
+        card.savingsBalance = amt;
+      }
+      saveState();
+      closeModal("balanceModal");
+      renderAll();
+    }
+
+    function openTxnModal(uid) {
+      state.activeCardId = uid;
+      document.getElementById("txnModal").classList.add("open");
+    }
+
+    function confirmAddTxn() {
+      const card = state.cards.find(c => c.uid === state.activeCardId);
+      const amt = parseFloat(document.getElementById("txnAmountInput").value);
+      const cat = document.getElementById("txnCategory").value;
+      const note = document.getElementById("txnNote").value.trim();
+      if (!card || isNaN(amt) || amt <= 0) return;
+
+      const eligibleCats = ["apple_pay", "opal_transit", "online", "pos"];
+      const eligible = eligibleCats.includes(cat);
+      const curDay = getCurrentDay();
+      const bank = getBankRule(card.bankId);
+      const settled = curDay <= (bank.monthlyRules.settlementCutoffDay || 26);
+
+      card.txns = card.txns || [];
+      card.txns.push({
+        id: "tx_" + Date.now(),
+        amount: amt,
+        cat,
+        note: note || cat,
+        day: curDay,
+        eligible,
+        settled
+      });
+      saveState();
+      closeModal("txnModal");
+      renderAll();
+    }
+
+    function undoLastTxn(uid) {
+      const card = state.cards.find(c => c.uid === uid);
+      if (card && card.txns && card.txns.length > 0) {
+        card.txns.pop();
+        saveState();
+        renderAll();
       }
     }
 
-    function renderLossCalc() {
-      const bId = document.getElementById('calc-bank-sel').value || 'ing';
-      const b = BANK_CATALOG.find(x => x.id === bId) || BANK_CATALOG[0];
-      const bal = Math.max(0, Number(document.getElementById('calc-bal-inp').value) || 0);
-      const capped = Math.min(bal, b.cap);
-      const annualLoss = Math.max(0, capped * ((b.maxRate - b.baseRate) / 100));
-      const dailyLoss = annualLoss / 365;
-      document.getElementById('calc-res-prefix').textContent = t('calcResultPrefix');
-      document.getElementById('calc-res-annual').textContent = formatAUD(annualLoss) + (state.lang === 'zh' ? ' / 年' : ' / yr');
-      document.getElementById('calc-res-daily').textContent = `${t('calcDailyPrefix')} $${dailyLoss.toFixed(2)} ${t('dailyPerDay')}`;
-    }
-
-    function syncModeCardsUI(selectedVal) {
-      document.getElementById('opt-mode-auto').className = selectedVal === 'auto'
-        ? 'block p-4 rounded-xl border-2 border-[#007AFF] bg-[#007AFF]/5 cursor-pointer transition'
-        : 'block p-4 rounded-xl border border-black/10 bg-[#F2F2F7] cursor-pointer transition';
-      document.getElementById('opt-mode-manual').className = selectedVal === 'manual'
-        ? 'block p-4 rounded-xl border-2 border-[#007AFF] bg-[#007AFF]/5 cursor-pointer transition'
-        : 'block p-4 rounded-xl border border-black/10 bg-[#F2F2F7] cursor-pointer transition';
-    }
-
-    function applyLang() {
-      document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
-      document.title = t('docTitle');
-
-      document.getElementById('tab-radar-btn').textContent = t('tabRadar');
-      document.getElementById('back-to-cards-btn').textContent = t('backToCards');
-      document.getElementById('lang-btn').textContent = t('langBtn');
-      document.getElementById('lbl-fan-hint').textContent = t('fanHint');
-      document.getElementById('exit-wallet-btn').textContent = t('exitWalletBtn');
-      document.getElementById('open-backup-btn').textContent = t('backupBtn');
-      document.getElementById('lbl-backup-title').textContent = t('backupTitle');
-      document.getElementById('lbl-backup-sub').textContent = t('backupSub');
-      document.getElementById('backup-close-btn').textContent = t('calcClose');
-      document.getElementById('backup-export-btn').textContent = t('backupExportBtn');
-      document.getElementById('lbl-backup-import').textContent = t('backupImportLbl');
-      document.getElementById('inp-backup-code').placeholder = t('backupImportPh');
-      document.getElementById('backup-import-btn').textContent = t('backupImportBtn');
-      document.getElementById('lbl-calc-offset').textContent = t('offsetCheckLbl');
-      document.getElementById('lbl-offset-t').textContent = t('offsetResTitle');
-      document.getElementById('lbl-offset-d').textContent = t('offsetResDesc');
-      document.getElementById('open-mode-btn').textContent = t('modeBtn');
-      document.getElementById('open-calc-btn').textContent = t('calcBtn');
-      document.getElementById('toggle-form-btn').textContent = state.formOpen ? t('toggleFormClose') : t('toggleFormOpen');
-      document.getElementById('reset-free-btn').textContent = t('resetFreeBtn');
-
-      document.getElementById('lbl-f-bank').textContent = t('fBank');
-      document.getElementById('lbl-f-holder').textContent = t('fHolder');
-      document.getElementById('opt-h-self').textContent = t('holderSelf');
-      document.getElementById('opt-h-partner').textContent = t('holderPartner');
-      document.getElementById('opt-h-joint').textContent = t('holderJoint');
-      document.getElementById('lbl-f-nick').textContent = t('fNick');
-      document.getElementById('inp-nickname').placeholder = t('fNickPh');
-      document.getElementById('lbl-f-last4').textContent = t('fLast4');
-      document.getElementById('inp-last4').placeholder = t('fLast4Ph');
-      document.getElementById('lbl-f-bal').textContent = t('fBal');
-      document.getElementById('lbl-f-date').textContent = t('fDate');
-      document.getElementById('lbl-forgot-date').textContent = t('forgotDateLbl');
-      document.getElementById('btn-add-submit').textContent = t('btnAdd');
-
-      document.getElementById('lbl-mode-title').textContent = t('modeTitle');
-      document.getElementById('lbl-mode-sub').textContent = t('modeSub');
-      document.getElementById('lbl-mode-auto-t').textContent = t('modeAutoTitle');
-      document.getElementById('lbl-mode-auto-d').textContent = t('modeAutoDesc');
-      document.getElementById('lbl-mode-manual-t').textContent = t('modeManualTitle');
-      document.getElementById('lbl-mode-manual-d').textContent = t('modeManualDesc');
-      document.getElementById('mode-ics-btn').textContent = t('modeSaveIcs');
-      document.getElementById('mode-save-btn').textContent = t('modeDoneBtn');
-
-      document.getElementById('lbl-calc-title').textContent = t('calcTitle');
-      document.getElementById('lbl-calc-sub').textContent = t('calcSub');
-      document.getElementById('lbl-calc-bank').textContent = t('calcBank');
-      document.getElementById('lbl-calc-bal').textContent = t('calcBal');
-      document.getElementById('calc-close-btn').textContent = t('calcClose');
-      document.getElementById('calc-cta-btn').textContent = t('calcCta');
-
-      document.getElementById('lbl-pay-title').textContent = t('payTitle');
-      document.getElementById('lbl-pay-sub').textContent = t('paySub');
-      document.getElementById('lbl-pay-bullets').innerHTML = t('payBullets');
-      document.getElementById('pay-unlock-btn').textContent = t('payUnlockBtn');
-      document.getElementById('lbl-restore-title').textContent = t('restoreLbl');
-      document.getElementById('inp-restore-email').placeholder = t('restorePh');
-      document.getElementById('btn-restore-pro').textContent = t('restoreBtn');
-      document.getElementById('pay-later-btn').textContent = t('payLaterBtn');
-      document.getElementById('btn-legal-privacy').textContent = t('legalPrivacy');
-      document.getElementById('btn-legal-terms').textContent = t('legalTerms');
-      document.getElementById('btn-legal-contact').textContent = t('legalContact');
-      document.getElementById('legal-close-btn').textContent = t('calcClose');
-
-      document.getElementById('lbl-offers-title').textContent = t('offersTitle');
-      document.getElementById('lbl-offers-sub').textContent = t('offersSub');
-      document.getElementById('ftr-disc').textContent = t('ftrDisc');
-      document.getElementById('ftr-ver').textContent = t('ftrVer');
-
-      populateBankSelect();
-      renderLossCalc();
-      renderAll();
-      renderOffers();
-    }
-
-    document.getElementById('inp-open-date').value = daysAgo(15);
-    document.getElementById('offer-search').addEventListener('input', e => { state.offerSearch = e.target.value; renderOffers(); });
-    document.getElementById('calc-bank-sel').addEventListener('change', renderLossCalc);
-    document.getElementById('calc-bal-inp').addEventListener('input', renderLossCalc);
-    document.getElementById('calc-offset-chk').addEventListener('change', e => {
-      document.getElementById('calc-offset-box').classList.toggle('hidden', !e.target.checked);
-    });
-    document.querySelectorAll('input[name="trackMode"]').forEach(r => {
-      r.addEventListener('change', e => syncModeCardsUI(e.target.value));
-    });
-    document.getElementById('inp-forgot-date').addEventListener('change', e => {
-      const dInp = document.getElementById('inp-open-date');
-      dInp.disabled = e.target.checked;
-      dInp.required = !e.target.checked;
-      dInp.classList.toggle('opacity-40', e.target.checked);
-    });
-
-    document.getElementById('add-card-form').addEventListener('submit', e => {
-      e.preventDefault();
-      const bankId = document.getElementById('inp-bank').value;
-      const holder = document.getElementById('inp-holder').value;
-      const rawNick = document.getElementById('inp-nickname').value.trim();
-      const last4 = document.getElementById('inp-last4').value.replace(/\D/g, '').slice(0, 4);
-      const lastMonthBal = Number(document.getElementById('inp-last-bal').value) || 0;
-      const forgot = document.getElementById('inp-forgot-date').checked;
-      const openDate = forgot ? daysAgo(365) : document.getElementById('inp-open-date').value;
-      const newUid = 'c_' + Date.now();
-      state.tracked.unshift({
-        uid: newUid, bankId,
-        nicknameEn: rawNick || 'Savings',
-        nicknameZh: rawNick || '储蓄卡', holder,
-        last4, lastMonthBal, currentBal: lastMonthBal, openDate, txnsDone: 0
-      });
-      state.selectedUid = newUid;
-      state.focusedFanUid = newUid;
-      if (computeCardStatus(state.tracked[0]).allMet) state.viewMode = 'wallet';
-      state.formOpen = false;
-      document.getElementById('add-card-form').classList.add('hidden');
-      document.getElementById('toggle-form-btn').textContent = t('toggleFormOpen');
-      document.getElementById('inp-nickname').value = '';
-      document.getElementById('inp-last4').value = '';
+    function removeCard(uid) {
+      state.cards = state.cards.filter(c => c.uid !== uid);
+      if (state.flippedId === uid) state.flippedId = null;
+      if (state.expandedId === uid) state.expandedId = state.cards[0] ? state.cards[0].uid : null;
       saveState();
       renderAll();
-      showToast(t('toastAdded'));
-    });
+    }
 
-    document.addEventListener('click', e => {
-      const target = e.target;
+    function renderCalc() {
+      const bal = parseFloat(document.getElementById("calcBalance").value) || 0;
+      const cur = parseFloat(document.getElementById("calcCurRate").value) || 0;
+      const target = parseFloat(document.getElementById("calcTargetRate").value) || 0;
+      const useOffset = document.getElementById("calcOffsetToggle").checked;
+      document.getElementById("offsetRateBox").classList.toggle("hidden", !useOffset);
 
-      const ofBtn = target.closest('.ofilter-btn');
-      if (ofBtn) { state.offerFilter = ofBtn.getAttribute('data-ofilter'); renderOffers(); return; }
+      let effTarget = target;
+      let extraNote = "";
+      if (useOffset) {
+        const mRate = parseFloat(document.getElementById("calcMortgageRate").value) || 6.10;
+        const preTaxEquiv = mRate / (1 - 0.32);
+        effTarget = Math.max(target, preTaxEquiv);
+        extraNote = state.lang === "zh"
+          ? `房贷 ${mRate.toFixed(2)}% Offset 免税收益约等于税前 ${preTaxEquiv.toFixed(2)}% 存款！`
+          : `Offset at ${mRate.toFixed(2)}% equals ~${preTaxEquiv.toFixed(2)}% pre-tax savings!`;
+      }
 
-      if (target.id === 'wallet-toggle-btn') {
-        state.viewMode = state.viewMode === 'wallet' ? 'tasks' : 'wallet';
-        renderAll();
-        return;
-      }
-      if (target.id === 'exit-wallet-btn' || target.id === 'back-to-cards-btn') {
-        state.viewMode = 'tasks';
-        renderAll();
-        return;
-      }
-      if (target.id === 'tab-radar-btn' || target.closest('.switch-offer-btn')) {
-        e.stopPropagation();
-        state.viewMode = 'radar';
-        renderAll();
-        return;
-      }
-      if (target.id === 'lang-btn') {
-        state.lang = state.lang === 'en' ? 'zh' : 'en';
-        saveState();
-        // Optional CDR Auto-Sync: when deployed with sync_cdr_rates.py -> rates.json, refresh matching bank rates automatically
-    fetch('rates.json').then(r => r.ok ? r.json() : null).then(data => {
-      if (data && Array.isArray(data.accounts)) {
-        data.accounts.forEach(acc => {
-          const match = BANK_CATALOG.find(b => b.id === acc.id);
-          if (match && typeof acc.maxRate === 'number') match.maxRate = acc.maxRate;
-        });
-        renderAll();
-        renderOffers();
-      }
-    }).catch(() => {});
+      const diffYear = Math.max(0, bal * ((effTarget - cur) / 100));
+      document.getElementById("calcLossYear").textContent = `${fmtMoney(diffYear, 0)} / ${state.lang === "zh" ? "年" : "yr"}`;
+      document.getElementById("calcLossDetail").textContent = `${state.lang === "zh" ? "每月约少赚" : "Monthly loss"} ${fmtMoney(diffYear / 12, 0)}. ${extraNote}`;
+    }
 
-    applyLang();
-        return;
-      }
-      if (target.id === 'open-backup-btn') {
-        document.getElementById('backup-modal-overlay').classList.remove('hidden');
-        return;
-      }
-      if (target.id === 'backup-close-btn') {
-        document.getElementById('backup-modal-overlay').classList.add('hidden');
-        return;
-      }
-      if (target.id === 'backup-export-btn') {
-        const payload = { v: 1, isPro: state.isPro, trackMode: state.trackMode, tracked: state.tracked };
-        const code = 'RG1:' + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(code).catch(() => {});
-        }
-        document.getElementById('inp-backup-code').value = code;
-        showToast(t('toastCopiedBackup'));
-        return;
-      }
-      if (target.id === 'backup-import-btn') {
-        try {
-          const raw = document.getElementById('inp-backup-code').value.trim();
-          if (!raw.startsWith('RG1:')) throw new Error('bad');
-          const parsed = JSON.parse(decodeURIComponent(escape(atob(raw.slice(4)))));
-          if (!Array.isArray(parsed.tracked)) throw new Error('bad');
-          state.tracked = parsed.tracked;
-          if (typeof parsed.isPro === 'boolean') state.isPro = parsed.isPro;
-          if (parsed.trackMode) state.trackMode = parsed.trackMode;
-          saveState();
-          document.getElementById('backup-modal-overlay').classList.add('hidden');
-          renderAll();
-          showToast(t('toastImportedBackup'));
-        } catch (err) {
-          showToast(t('toastBadBackup'));
-        }
-        return;
-      }
-      if (target.id === 'open-mode-btn') {
-        document.querySelectorAll('input[name="trackMode"]').forEach(r => { r.checked = (r.value === state.trackMode); });
-        syncModeCardsUI(state.trackMode);
-        document.getElementById('mode-modal-overlay').classList.remove('hidden');
-        return;
-      }
-      if (target.id === 'mode-save-btn') {
-        const checked = document.querySelector('input[name="trackMode"]:checked');
-        if (checked) state.trackMode = checked.value;
-        saveState();
-        document.getElementById('mode-modal-overlay').classList.add('hidden');
-        showToast(t('toastModeSaved'));
-        return;
-      }
-      if (target.id === 'mode-ics-btn') {
-        const d25 = new Date(today.getFullYear(), today.getMonth(), 25).toISOString().slice(0, 10);
-        downloadICS(
-          state.lang === 'zh' ? 'RateGuard 每月25号核对' : 'RateGuard 25th Monthly Check',
-          state.lang === 'zh' ? '请打开银行 App 核对本月刷卡与净增长' : 'Check your bank app txns & balance growth',
-          d25
-        );
-        return;
-      }
-      if (target.id === 'open-calc-btn') {
-        renderLossCalc();
-        document.getElementById('calc-modal-overlay').classList.remove('hidden');
-        return;
-      }
-      if (target.id === 'calc-close-btn') {
-        document.getElementById('calc-modal-overlay').classList.add('hidden');
-        return;
-      }
-      if (target.id === 'calc-cta-btn') {
-        document.getElementById('calc-modal-overlay').classList.add('hidden');
-        document.getElementById('inp-bank').value = document.getElementById('calc-bank-sel').value;
-        document.getElementById('inp-last-bal').value = Number(document.getElementById('calc-bal-inp').value) || 50000;
-        state.formOpen = true;
-        document.getElementById('add-card-form').classList.remove('hidden');
-        document.getElementById('toggle-form-btn').textContent = t('toggleFormClose');
-        return;
-      }
-      const legalBtn = target.closest('[data-legal]');
-      if (legalBtn) {
-        const kind = legalBtn.getAttribute('data-legal');
-        if (kind === 'privacy') {
-          document.getElementById('lbl-legal-title').textContent = t('legalTitlePrivacy');
-          document.getElementById('lbl-legal-body').innerHTML = t('legalBodyPrivacy');
-        } else if (kind === 'terms') {
-          document.getElementById('lbl-legal-title').textContent = t('legalTitleTerms');
-          document.getElementById('lbl-legal-body').innerHTML = t('legalBodyTerms');
-        } else {
-          document.getElementById('lbl-legal-title').textContent = t('legalTitleContact');
-          document.getElementById('lbl-legal-body').innerHTML = t('legalBodyContact');
-        }
-        document.getElementById('legal-modal-overlay').classList.remove('hidden');
-        return;
-      }
-      if (target.id === 'legal-close-btn') {
-        document.getElementById('legal-modal-overlay').classList.add('hidden');
-        return;
-      }
-      if (target.id === 'btn-restore-pro') {
-        const em = document.getElementById('inp-restore-email').value.trim();
-        if (!em || !em.includes('@')) {
-          showToast(t('toastBadEmail'));
-          return;
-        }
+    function setRateFilter(filter, btn) {
+      state.rateFilter = filter;
+      document.querySelectorAll("#ratesFilter .chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      renderRates();
+    }
+
+    function downloadIcsReminder(uid) {
+      const card = state.cards.find(c => c.uid === uid);
+      if (!card) return;
+      const b = getBankRule(card.bankId);
+      const day = b.monthlyRules.settlementCutoffDay || 26;
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(day).padStart(2, "0");
+      const dtStart = `${y}${m}${d}T090000`;
+      const ics = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//AU RateGuard//Savings Cutoff Alert//EN",
+        "BEGIN:VEVENT",
+        `UID:rateguard-${card.uid}@aurateguard`,
+        `DTSTART:${dtStart}`,
+        `RRULE:FREQ=MONTHLY;BYMONTHDAY=${day}`,
+        `SUMMARY:AU RateGuard: ${b.bankName} (${card.nickname}) 月末入账截止提醒`,
+        `DESCRIPTION:${b.monthlyRules.summaryZh || b.monthlyRules.summaryEn}`,
+        "BEGIN:VALARM",
+        "TRIGGER:-PT0M",
+        "ACTION:DISPLAY",
+        "DESCRIPTION:Check AU RateGuard bonus conditions before Pending cutoff!",
+        "END:VALARM",
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ].join("\r\n");
+      const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `rateguard-${b.id}-day${day}.ics`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function renderRates() {
+      const zh = state.lang === "zh";
+      const rbaRows = (configData.rbaPassThrough || []).map(item => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:0.5px solid var(--separator);">
+          <div><strong>${item.bankName}</strong> · ${item.product}</div>
+          <div style="text-align:right;">
+            <span style="color:var(--green); font-weight:600;">${item.effectiveDate}</span> · 
+            <a href="${item.url}" target="_blank" rel="noopener" style="color:var(--blue); text-decoration:none;">${item.change} ↗</a>
+          </div>
+        </div>
+      `).join("");
+      const rbaEl = document.getElementById("rbaCalendarList");
+      if (rbaEl) rbaEl.innerHTML = rbaRows || `<span style="color:var(--text-tertiary);">${zh ? "加载 banks_rules.json 后显示最新 RBA 调息日历" : "Load banks_rules.json for RBA pass-through dates"}</span>`;
+
+      const list = configData.banks.filter(b => {
+        if (state.rateFilter === "zero") return b.isZeroHoop;
+        if (state.rateFilter === "intro") return b.rates.introMonths > 0;
+        if (state.rateFilter === "youth") return b.ageRange && (b.ageRange.includes("14") || b.ageRange.includes("18–24") || b.ageRange.includes("18–40"));
+        return true;
+      }).slice().sort((a, b) => b.rates.maxRate - a.rates.maxRate);
+
+      document.getElementById("ratesList").innerHTML = list.map(b => `
+        <div class="rate-row-card">
+          <div style="flex:1;">
+            <div style="font-size:16px; font-weight:700;">${b.bankName} · ${b.savingsAccount}</div>
+            <div style="font-size:12.5px; color:var(--text-secondary); margin-top:3px;">
+              ${zh ? b.monthlyRules.summaryZh : b.monthlyRules.summaryEn}
+            </div>
+            <div style="font-size:11.5px; color:var(--text-tertiary); margin-top:4px;">
+              ${zh ? "关联消费卡" : "Everyday"}: ${b.everydayAccount} · ${zh ? "上限" : "Cap"}: ${b.rates.cap > 0 ? fmtMoney(b.rates.cap) : (zh ? "无上限" : "No cap")} · ${b.supportsJoint === false ? (zh ? "限个人" : "Single only") : (zh ? "支持联名" : "Joint OK")}
+              ${b.closedToNewFrom ? ` · <strong style="color:var(--red);">${zh ? "停新申" : "Closed to new"}</strong>` : ""}
+            </div>
+          </div>
+          <div style="text-align:right; flex-shrink:0;">
+            <div style="font-size:22px; font-weight:800; color:var(--blue);">${b.rates.maxRate.toFixed(2)}%</div>
+            <a href="${b.officialUrl}" target="_blank" rel="noopener" style="font-size:12px; font-weight:600; color:var(--blue); text-decoration:none;">${zh ? "官网开户 ↗" : "Official ↗"}</a>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openProModal() { document.getElementById("proModal").classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function demoUnlockPro() {
+      state.isPro = true;
+      saveState();
+      closeModal("proModal");
+      renderAll();
+    }
+
+    function restoreProByEmail() {
+      const email = document.getElementById("restoreEmail").value.trim();
+      if (email.includes("@")) {
         state.isPro = true;
         saveState();
-        document.getElementById('paywall-overlay').classList.add('hidden');
-        showToast(t('toastRestored'));
-        return;
-      }
-      if (target.id === 'pay-later-btn') {
-        document.getElementById('paywall-overlay').classList.add('hidden');
-        return;
-      }
-      if (target.id === 'pay-unlock-btn') {
-        state.isPro = true;
-        saveState();
-        document.getElementById('paywall-overlay').classList.add('hidden');
-        state.formOpen = true;
-        document.getElementById('add-card-form').classList.remove('hidden');
-        document.getElementById('toggle-form-btn').textContent = t('toggleFormClose');
-        showToast(t('toastUnlocked'));
-        return;
-      }
-      if (target.id === 'reset-free-btn') {
-        state.isPro = false;
-        state.tracked = state.tracked.slice(0, 1);
-        state.formOpen = false;
-        document.getElementById('add-card-form').classList.add('hidden');
-        document.getElementById('toggle-form-btn').textContent = t('toggleFormOpen');
-        saveState();
+        closeModal("proModal");
         renderAll();
-        showToast(t('toastResetFree'));
-        return;
       }
-      if (target.id === 'toggle-form-btn') {
-        if (!state.formOpen && !state.isPro && state.tracked.length >= 1) {
-          let mSaved = 0;
-          state.tracked.forEach(item => {
-            const s = computeCardStatus(item);
-            mSaved += Math.max(0, (s.capped * ((s.activeRate - s.b.baseRate) / 100)) / 12);
-          });
-          document.getElementById('lbl-pay-value').textContent = t('payValuePrefix') + formatAUD(mSaved) + (state.lang === 'zh' ? ' / 月' : ' / mo');
-          document.getElementById('paywall-overlay').classList.remove('hidden');
-          return;
-        }
-        state.formOpen = !state.formOpen;
-        document.getElementById('add-card-form').classList.toggle('hidden', !state.formOpen);
-        target.textContent = state.formOpen ? t('toggleFormClose') : t('toggleFormOpen');
-        return;
-      }
+    }
 
-      const delBtn = target.closest('.del-btn');
-      if (delBtn) {
-        e.stopPropagation();
-        const uid = delBtn.getAttribute('data-del');
-        state.tracked = state.tracked.filter(x => x.uid !== uid);
-        delete state.flippedMap[uid];
-        saveState();
-        renderAll();
-        showToast(t('toastDeleted'));
-        return;
+    function openInfoModal(type) {
+      const zh = state.lang === "zh";
+      const titleEl = document.getElementById("infoModalTitle");
+      const bodyEl = document.getElementById("infoModalBody");
+      if (type === "privacy") {
+        titleEl.textContent = zh ? "隐私承诺 (Local-First)" : "Privacy Commitment";
+        bodyEl.innerHTML = zh
+          ? "AU RateGuard 采用纯本地存储（localStorage）。我们绝不要求或收集您的真实银行卡号、BSB、网银账号、密码或身份证明。"
+          : "AU RateGuard is 100% local-first. We never collect real card numbers, BSBs, banking credentials, or IDs.";
+      } else if (type === "terms") {
+        titleEl.textContent = zh ? "使用条款与非 AFSL 声明" : "Terms & Non-AFSL Disclaimer";
+        bodyEl.innerHTML = zh
+          ? "本工具仅作一般性利率对比与个人储蓄规则记录用途，不持有澳大利亚金融服务牌照（AFSL），亦不构成任何个人理财建议。开户前请以银行官网最新条款为准。"
+          : "General information only; not financial advice (non-AFSL). Always verify final T&Cs on the bank's official website.";
+      } else {
+        titleEl.textContent = zh ? "联系支持" : "Contact Support";
+        bodyEl.innerHTML = zh
+          ? "如需反馈银行规则更新或 Pro 会员问题，请通过 GitHub 仓库 Issues 或支持邮箱联系我们。"
+          : "Reach out via our GitHub repository issues or support email for rule updates or Pro assistance.";
       }
+      document.getElementById("infoModal").classList.add("open");
+    }
 
-      const balBtn = target.closest('.bal-adj-btn');
-      if (balBtn) {
-        e.stopPropagation();
-        const uid = balBtn.getAttribute('data-bal-uid');
-        const delta = Number(balBtn.getAttribute('data-delta'));
-        const card = state.tracked.find(x => x.uid === uid);
-        if (card) {
-          card.currentBal = Math.max(0, card.currentBal + delta);
-          saveState();
-          renderAll();
-        }
-        return;
-      }
+    function toggleLang() {
+      state.lang = state.lang === "zh" ? "en" : "zh";
+      saveState();
+      renderAll();
+    }
 
-      const txnBtn = target.closest('.txn-btn');
-      if (txnBtn) {
-        e.stopPropagation();
-        const uid = txnBtn.getAttribute('data-txn-uid');
-        const card = state.tracked.find(x => x.uid === uid);
-        if (card) {
-          const wasMet = computeCardStatus(card).allMet;
-          card.txnsDone += 1;
-          const nowMet = computeCardStatus(card).allMet;
-          saveState();
-          if (!wasMet && nowMet) {
-            const scene = txnBtn.closest('.card-scene');
-            if (scene) {
-              scene.classList.add('spin-tuck');
-              setTimeout(() => {
-                bumpWalletBadge();
-                renderAll();
-                showToast(t('toastTaskComplete'));
-              }, 620);
-              return;
-            }
-          }
-          renderAll();
-        }
-        return;
-      }
+    function applyLanguageText() {
+      const zh = state.lang === "zh";
+      document.getElementById("tabWallet").textContent = zh ? "双账户卡包" : "Wallet";
+      document.getElementById("tabCalc").textContent = zh ? "10秒算丢钱" : "Loss Calc";
+      document.getElementById("tabRates").textContent = zh ? "全澳利率" : "AU Rates";
+      document.getElementById("heroTotalLabel").textContent = zh ? "当前监控总存款" : "Total Monitored Savings";
+      document.getElementById("breakdownBtnText").textContent = zh ? "各卡明细" : "Breakdown";
+      document.getElementById("heroMonthLabel").textContent = zh ? "本月已保住利息" : "Protected This Month";
+      document.getElementById("heroYearLabel").textContent = zh ? "预计全年多保住" : "Projected Annual Extra";
+      document.getElementById("stackTitle").textContent = zh ? "我的双账户卡组" : "Linked Dual-Account Cards";
+      document.getElementById("addCardBtn").textContent = zh ? "+ 添加银行卡组" : "+ Add Card Pair";
+      document.getElementById("proPill").textContent = state.isPro ? "Pro ✓" : "Pro";
+      document.getElementById("proPill").classList.toggle("pro-active", state.isPro);
+    }
 
-      const icsBtn = target.closest('.ics-btn');
-      if (icsBtn) {
-        e.stopPropagation();
-        downloadICS(icsBtn.getAttribute('data-ics-title'), icsBtn.getAttribute('data-ics-desc'), icsBtn.getAttribute('data-ics-date'));
-        return;
-      }
-
-      const fanWrap = target.closest('.fan-card-wrap');
-      if (fanWrap) {
-        const uid = fanWrap.getAttribute('data-uid');
-        if (state.focusedFanUid !== uid) {
-          state.focusedFanUid = uid;
-          renderAll();
-        } else {
-          state.flippedMap[uid] = !state.flippedMap[uid];
-          fanWrap.classList.toggle('is-flipped', state.flippedMap[uid]);
-        }
-        return;
-      }
-
-      const scene = target.closest('.card-scene');
-      if (scene) {
-        const uid = scene.getAttribute('data-uid');
-        if (state.selectedUid !== uid) {
-          state.selectedUid = uid;
-          renderAll();
-        } else {
-          state.flippedMap[uid] = !state.flippedMap[uid];
-          scene.classList.toggle('is-flipped', state.flippedMap[uid]);
-        }
-      }
-    });
-
-    // Optional CDR Auto-Sync: when deployed with sync_cdr_rates.py -> rates.json, refresh matching bank rates automatically
-    fetch('rates.json').then(r => r.ok ? r.json() : null).then(data => {
-      if (data && Array.isArray(data.accounts)) {
-        data.accounts.forEach(acc => {
-          const match = BANK_CATALOG.find(b => b.id === acc.id);
-          if (match && typeof acc.maxRate === 'number') match.maxRate = acc.maxRate;
-        });
-        renderAll();
-        renderOffers();
-      }
-    }).catch(() => {});
-
-    applyLang();
+    loadState();
+    loadCdrConfig();
   </script>
 </body>
 </html>

@@ -498,6 +498,7 @@ function syncCopy() {
 
   document.getElementById('txtRbaBadge').textContent = c.rbaBadge;
   document.getElementById('txtRbaCountdown').textContent = c.rbaCountdown;
+  document.getElementById('txtRbaCountdown').textContent = c.rbaCountdown;
   document.getElementById('txtRbaCashLabel').textContent = c.rbaCashLabel;
   document.getElementById('txtRbaNextLabel').textContent = c.rbaNextLabel;
   document.getElementById('txtRbaTime').textContent = c.rbaTime;
@@ -1104,9 +1105,22 @@ function switchTab(view) {
   });
 }
 
+let policyAlerts = [];
 function renderRba() {
   const listEl = document.getElementById('rbaEventsList');
-  listEl.innerHTML = rbaEvents.map(ev => `
+  const alertHtml = (Array.isArray(policyAlerts) && policyAlerts.length > 0)
+    ? policyAlerts.map(a => `
+      <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 space-y-1">
+        <div class="flex items-center justify-between text-[12px] font-extrabold text-amber-900">
+          <span>⚠️ ${a.bank || '政策提醒'}</span>
+          <span>${a.date || ''}</span>
+        </div>
+        <div class="text-[14.5px] font-extrabold text-gray-900">${(a.title && a.title[lang]) || a.change || ''}</div>
+        <p class="text-[13px] text-gray-700">${(a.desc && a.desc[lang]) || ''}</p>
+      </div>
+    `).join('')
+    : '';
+  listEl.innerHTML = alertHtml + rbaEvents.map(ev => `
     <div class="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-2xs space-y-1.5">
       <div class="flex items-center justify-between gap-2">
         <span class="px-2.5 py-0.5 rounded-full text-[12.5px] font-extrabold ${ev.badgeClass}">${ev.tag[lang]}</span>
@@ -1502,6 +1516,7 @@ async function bootApp() {
         INITIAL_WALLET_CARDS = data.initialWalletCards;
         rateCards = Array.isArray(data.rateCards) ? data.rateCards : [];
         rbaEvents = Array.isArray(data.rbaEvents) ? data.rbaEvents : [];
+        policyAlerts = Array.isArray(data.policyAlerts) ? data.policyAlerts : [];
         loaded = true;
       }
     }

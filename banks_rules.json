@@ -1,6 +1,8 @@
 {
   "version": "2.2.1",
-  "updatedAt": "2026-12-03",
+  "updatedAt": "2026-12-02",
+  "source": "CDR Register & Bank Public Product Endpoints",
+  "policyAlerts": [],
   "initialWalletCards": [
     {
       "id": "wbc-1",
@@ -753,20 +755,6 @@
       "desc": {
         "zh": "无需每月刷卡或强制增长，适合父母或大额资金省心停泊。",
         "en": "No monthly spend or growth hoops; ideal for parents & large balances."
-      }
-    }
-  ],
-  "policyAlerts": [
-    {
-      "date": "2026-07-31",
-      "bank": "HSBC",
-      "title": {
-        "zh": "HSBC 澳洲个人零售业务逐步退出提示",
-        "en": "HSBC Australia Retail Banking Wind-Down Notice"
-      },
-      "desc": {
-        "zh": "已停止新零售开户，存量老客户按官方通知过渡，请勿新开汇丰个人储蓄账户。",
-        "en": "Closed to new retail applicants; existing customers follow transition notices."
       }
     }
   ]

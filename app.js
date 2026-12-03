@@ -11,6 +11,7 @@ let focusedCardId = null;
 let activeLedgerCardId = null;
 let ledgerEntryType = 'in';
 let shieldTapCount = 0;
+let pickModeForWallet = false;
 
 const COPY = {
   zh: {
@@ -94,6 +95,11 @@ const COPY = {
     backCond: '达标条件（人话版）',
     backPitfall: '最容易踩的坑',
     sendToCalc: '带入算丢钱',
+    addToWallet: '加入卡包',
+    otherBankTitle: '其他银行 / 自定义账户',
+    otherBankSub: '不在 24 家列表内？点击手动填写银行名称、利率、上限与规则',
+    otherBankBadge: '自定义白卡',
+    otherBankAction: '填写其他银行 →',
     fltAll: '全部银行',
     flt41Plus: '41岁+ 可申请',
     fltNoHoops: '零条件省心',
@@ -145,7 +151,8 @@ const COPY = {
     btnRestorePaste: '粘贴文本恢复数据',
     btnResetDemo: '恢复默认示例',
     toastPrivacy: '所有数据均仅保存在您的设备本地。',
-    toastAdded: '已添加银行卡组',
+    toastPickMode: '已切换到 24 家银行列表：点卡片背面“加入卡包”，或点最下方“其他银行”白卡',
+    toastAdded: '已加入双账户卡包',
     toastDebug: '已开启规则引擎日期模拟抽屉',
     toastCalcSent: '已填入目标利率并切换到「10秒算丢钱」',
     toastStopLoss: '已带入该卡余额与基础利率，立即测算止损搬家收益',
@@ -240,6 +247,11 @@ const COPY = {
     backCond: 'How to Qualify',
     backPitfall: 'Common Pitfalls',
     sendToCalc: 'Use in Calc',
+    addToWallet: 'Add to Wallet',
+    otherBankTitle: 'Other Bank / Custom Account',
+    otherBankSub: 'Not in the 24 banks? Tap to enter custom bank name, rate, cap & rules.',
+    otherBankBadge: 'Custom White Card',
+    otherBankAction: 'Custom Bank →',
     fltAll: 'All Banks',
     flt41Plus: '41+ Eligible',
     fltNoHoops: 'No Hoops',
@@ -291,7 +303,8 @@ const COPY = {
     btnRestorePaste: 'Restore Pasted JSON',
     btnResetDemo: 'Reset Demo Cards',
     toastPrivacy: 'All data stays strictly on your local device.',
-    toastAdded: 'Card pair added',
+    toastPickMode: 'Switched to 24 AU Banks: tap "Add to Wallet" on card back or tap the white "Other Bank" card at bottom',
+    toastAdded: 'Added to wallet',
     toastDebug: 'Rule-engine date simulator enabled',
     toastCalcSent: 'Target rate applied in Loss Calc',
     toastStopLoss: 'Loaded broken card balance & base rate for stop-loss calc',
@@ -311,6 +324,7 @@ let INITIAL_WALLET_CARDS = [];
 let walletCards = [];
 let rateCards = [];
 let rbaEvents = [];
+let policyAlerts = [];
 
 function getHolderLabel(holderKey) {
   const c = COPY[lang];
@@ -333,7 +347,6 @@ function runAutoRuleEngine(card) {
   const c = COPY[lang];
   const day = getEffectiveDay();
   let phase = 'safe';
-
   if (debugMode === 'safe' || debugMode === 'pending' || debugMode === 'highrisk') {
     phase = debugMode;
   } else {
@@ -341,7 +354,6 @@ function runAutoRuleEngine(card) {
     else if (day >= 25) phase = 'pending';
     else phase = 'safe';
   }
-
   const prevBal = card.prevMonthBalance ?? card.balance;
   const netGrowth = card.balance - prevBal;
   const minGrowth = card.minGrowth ?? 0;
@@ -350,12 +362,10 @@ function runAutoRuleEngine(card) {
   if (card.ruleType === 'spend_and_growth' || card.ruleType === 'spend_only') {
     spendOk = (card.spendDone ?? 0) >= (card.spendTarget ?? 5);
   }
-
   let growthOk = true;
   if (card.ruleType === 'spend_and_growth' || card.ruleType === 'growth_only') {
     growthOk = netGrowth >= minGrowth;
   }
-
   let depositOk = true;
   if (card.ruleType === 'deposit_only') {
     depositOk = (card.depositDone ?? 0) >= (card.depositTarget ?? 500);
@@ -370,24 +380,87 @@ function runAutoRuleEngine(card) {
     : (card.balance * (card.baseRate / 100)) / 12;
 
   if (!growthOk) {
-    return { qualified: false, broken: true, netGrowth, activeRate, estMonthly, badgeText: c.badgeBroken, badgeClass: 'bg-red-500/35 text-red-100 border border-red-200/30', alertText: c.alertBroken };
+    return {
+      qualified: false,
+      broken: true,
+      netGrowth,
+      activeRate,
+      estMonthly,
+      badgeText: c.badgeBroken,
+      badgeClass: 'bg-red-500/35 text-red-100 border border-red-200/30',
+      alertText: c.alertBroken
+    };
   }
   if (!spendOk) {
-    return { qualified: false, broken: false, netGrowth, activeRate, estMonthly, badgeText: `${c.badgeInProgress} (${card.spendDone}/${card.spendTarget})`, badgeClass: 'bg-amber-400/30 text-amber-100 border border-amber-200/30', alertText: c.alertNeedSpend };
+    return {
+      qualified: false,
+      broken: false,
+      netGrowth,
+      activeRate,
+      estMonthly,
+      badgeText: `${c.badgeInProgress} (${card.spendDone}/${card.spendTarget})`,
+      badgeClass: 'bg-amber-400/30 text-amber-100 border border-amber-200/30',
+      alertText: c.alertNeedSpend
+    };
   }
   if (!depositOk) {
-    return { qualified: false, broken: false, netGrowth, activeRate, estMonthly, badgeText: `${c.badgeInProgress} ($${card.depositDone}/$${card.depositTarget})`, badgeClass: 'bg-amber-400/30 text-amber-100 border border-amber-200/30', alertText: c.alertNeedDeposit };
+    return {
+      qualified: false,
+      broken: false,
+      netGrowth,
+      activeRate,
+      estMonthly,
+      badgeText: `${c.badgeInProgress} ($${card.depositDone}/$${card.depositTarget})`,
+      badgeClass: 'bg-amber-400/30 text-amber-100 border border-amber-200/30',
+      alertText: c.alertNeedDeposit
+    };
   }
   if (card.introDaysLeft && card.introDaysLeft <= 14) {
-    return { qualified: true, broken: false, netGrowth, activeRate, estMonthly, badgeText: `${c.badgeIntroSoon} (${card.introDaysLeft}d)`, badgeClass: 'bg-amber-400/35 text-amber-100 border border-amber-200/35', alertText: card.pitfall[lang] };
+    return {
+      qualified: true,
+      broken: false,
+      netGrowth,
+      activeRate,
+      estMonthly,
+      badgeText: `${c.badgeIntroSoon} (${card.introDaysLeft}d)`,
+      badgeClass: 'bg-amber-400/35 text-amber-100 border border-amber-200/35',
+      alertText: card.pitfall[lang]
+    };
   }
   if (phase === 'highrisk' && (card.ruleType === 'spend_and_growth' || card.ruleType === 'spend_only')) {
-    return { qualified: true, broken: false, netGrowth, activeRate, estMonthly, badgeText: c.badgeHighRisk, badgeClass: 'bg-red-500/35 text-red-100 border border-red-200/30', alertText: c.alertHighRisk };
+    return {
+      qualified: true,
+      broken: false,
+      netGrowth,
+      activeRate,
+      estMonthly,
+      badgeText: c.badgeHighRisk,
+      badgeClass: 'bg-red-500/35 text-red-100 border border-red-200/30',
+      alertText: c.alertHighRisk
+    };
   }
   if (phase === 'pending' && (card.ruleType === 'spend_and_growth' || card.ruleType === 'spend_only')) {
-    return { qualified: true, broken: false, netGrowth, activeRate, estMonthly, badgeText: c.badgePending, badgeClass: 'bg-amber-400/30 text-amber-100 border border-amber-200/30', alertText: c.alertPending };
+    return {
+      qualified: true,
+      broken: false,
+      netGrowth,
+      activeRate,
+      estMonthly,
+      badgeText: c.badgePending,
+      badgeClass: 'bg-amber-400/30 text-amber-100 border border-amber-200/30',
+      alertText: c.alertPending
+    };
   }
-  return { qualified: true, broken: false, netGrowth, activeRate, estMonthly, badgeText: c.badgeSafe, badgeClass: 'bg-emerald-400/25 text-emerald-100 border border-emerald-200/25', alertText: c.alertReset };
+  return {
+    qualified: true,
+    broken: false,
+    netGrowth,
+    activeRate,
+    estMonthly,
+    badgeText: c.badgeSafe,
+    badgeClass: 'bg-emerald-400/25 text-emerald-100 border border-emerald-200/25',
+    alertText: c.alertReset
+  };
 }
 
 function renderContactlessIcon() {
@@ -449,29 +522,24 @@ function syncCopy() {
   document.getElementById('nav-calc').textContent = c.tabCalc;
   document.getElementById('nav-rates').textContent = c.tabRates;
   document.getElementById('nav-rba').textContent = c.tabRba;
-
   document.getElementById('hflt-all').textContent = c.holderAll;
   document.getElementById('hflt-self').textContent = c.holderSelf;
   document.getElementById('hflt-spouse').textContent = c.holderSpouse;
   document.getElementById('hflt-parents').textContent = c.holderParents;
   document.getElementById('btnSyncMode').textContent = syncMode === 'manual' ? c.syncManualBadge : c.syncAutoBadge;
-
   document.getElementById('txtTotalSavings').textContent = c.totalSavings;
   document.getElementById('txtBreakdown').textContent = c.breakdown;
   document.getElementById('txtProtectedMonth').textContent = c.protectedMonth;
   document.getElementById('txtProjectedAnnual').textContent = c.projectedAnnual;
-
   document.getElementById('lblSimDate').textContent = c.simLabel;
   const sel = document.getElementById('selSimDate');
   sel.options[0].textContent = c.simAuto;
   sel.options[1].textContent = c.simSafe;
   sel.options[2].textContent = c.simPending;
   sel.options[3].textContent = c.simHighRisk;
-
   document.getElementById('txtMyCards').textContent = c.myCards;
   document.getElementById('txtDeckHint').textContent = c.deckHint;
   document.getElementById('txtAddCard').textContent = c.addCard;
-
   document.getElementById('txtCalcHeading').textContent = c.calcHeading;
   document.getElementById('txtCalcDesc').textContent = c.calcDesc;
   document.getElementById('txtCalcAgeLabel').textContent = c.calcAgeLabel;
@@ -487,7 +555,6 @@ function syncCopy() {
   document.getElementById('txtCalcLostAnnual').textContent = c.lostAnnual;
   document.getElementById('txtSplitHeading').textContent = c.splitHeading;
   document.getElementById('txtSplitSub').textContent = c.splitSub;
-
   document.getElementById('txtRatesHeading').textContent = c.ratesHeading;
   document.getElementById('txtEffDates').textContent = c.effDates;
   document.getElementById('flt-all').textContent = `${c.fltAll} (${rateCards.length})`;
@@ -495,9 +562,7 @@ function syncCopy() {
   document.getElementById('flt-no_hoops').textContent = c.fltNoHoops;
   document.getElementById('flt-intro').textContent = c.fltIntro;
   document.getElementById('flt-youth').textContent = c.fltYouth;
-
   document.getElementById('txtRbaBadge').textContent = c.rbaBadge;
-  document.getElementById('txtRbaCountdown').textContent = c.rbaCountdown;
   document.getElementById('txtRbaCountdown').textContent = c.rbaCountdown;
   document.getElementById('txtRbaCashLabel').textContent = c.rbaCashLabel;
   document.getElementById('txtRbaNextLabel').textContent = c.rbaNextLabel;
@@ -505,12 +570,10 @@ function syncCopy() {
   document.getElementById('txtRbaTip').textContent = c.rbaTip;
   document.getElementById('txtRbaTimelineTitle').textContent = c.rbaTimelineTitle;
   document.getElementById('txtRbaSource').textContent = c.rbaSource;
-
   document.getElementById('lnkPrivacy').textContent = c.privacy;
   document.getElementById('lnkExport').textContent = c.exportBtn;
   document.getElementById('lnkSupport').textContent = c.support;
   document.getElementById('txtDisclaimer').textContent = c.disclaimer;
-
   document.getElementById('txtModalTitle').textContent = c.modalTitle;
   document.getElementById('lblModalHolder').textContent = c.modalHolder;
   const selH = document.getElementById('selModalHolder');
@@ -528,7 +591,6 @@ function syncCopy() {
   document.getElementById('lblModalLast4').textContent = c.modalLast4;
   document.getElementById('lblModalNick').textContent = c.modalNick;
   document.getElementById('btnSaveCard').textContent = c.modalSave;
-
   document.getElementById('txtLedgerTitle').textContent = c.ledgerTitle;
   document.getElementById('txtLedgerPrevLabel').textContent = c.ledgerPrevLabel;
   document.getElementById('txtLedgerCurrLabel').textContent = c.ledgerCurrLabel;
@@ -538,7 +600,6 @@ function syncCopy() {
   document.getElementById('txtLedgerCountSpend').textContent = c.ledgerCountSpend;
   document.getElementById('btnLedgerOverwrite').textContent = c.ledgerOverwrite;
   document.getElementById('btnLedgerApply').textContent = c.ledgerApply;
-
   document.getElementById('txtProTitle').textContent = c.proTitle;
   document.getElementById('txtTaxYearLabel').textContent = c.taxYearLabel;
   document.getElementById('txtTaxYearHint').textContent = c.taxYearHint;
@@ -597,10 +658,12 @@ function renderWallet() {
     `;
   }).join('');
 
-  document.getElementById('pillBroken').textContent =
-    lang === 'zh' ? `${brokenCount} 张卡本月已破功·建议止损搬家` : `${brokenCount} ${c.pillBroken}`;
-  document.getElementById('pillCap').textContent =
-    lang === 'zh' ? `${capCount} 张卡超出计息上限` : `${capCount} ${c.pillCap}`;
+  document.getElementById('pillBroken').textContent = lang === 'zh'
+    ? `${brokenCount} 张卡本月已破功·建议止损搬家`
+    : `${brokenCount} ${c.pillBroken}`;
+  document.getElementById('pillCap').textContent = lang === 'zh'
+    ? `${capCount} 张卡超出计息上限`
+    : `${capCount} ${c.pillCap}`;
 
   const deckEl = document.getElementById('walletCardsDeck');
   deckEl.innerHTML = visibleCards.map((card, idx) => {
@@ -611,7 +674,9 @@ function renderWallet() {
     const holderStr = getHolderLabel(card.holder);
     const rateSub = rule.qualified ? c.bonusActive : `${c.fallBase} ${card.baseRate.toFixed(2)}%`;
     const estMoStr = hiddenBal ? '$***' : `$${Math.round(rule.estMonthly).toLocaleString('en-AU')}/m`;
-    const capFormatted = card.cap >= 1000000 ? `$${(card.cap / 1000000).toFixed(1)}M` : `$${Math.round(card.cap / 1000)}k`;
+    const capFormatted = card.cap >= 1000000
+      ? `$${(card.cap / 1000000).toFixed(1)}M`
+      : `$${Math.round(card.cap / 1000)}k`;
 
     let dynamicRuleBlock = '';
     if (card.ruleType === 'no_hoops') {
@@ -621,8 +686,7 @@ function renderWallet() {
             <div class="text-[14px] font-black text-emerald-300">${c.backNoHoopsTitle}</div>
             <div class="text-[12.5px] font-bold text-white/90 mt-0.5">${c.backNoHoopsDesc}</div>
           </div>
-          <button type="button" onclick="openLedgerModal('${card.id}')"
-            class="px-3 py-1.5 rounded-full bg-white/15 text-[12.5px] font-extrabold text-white shrink-0">
+          <button type="button" onclick="openLedgerModal('${card.id}')" class="px-3 py-1.5 rounded-full bg-white/15 text-[12.5px] font-extrabold text-white shrink-0">
             ${c.backLedgerBtn}
           </button>
         </div>
@@ -639,8 +703,7 @@ function renderWallet() {
           const dots = Array.from({ length: spendTarget }, (_, i) => {
             const filled = i < spendDone;
             return `
-              <button type="button" onclick="event.stopPropagation(); setCardSpend('${card.id}', ${i + 1})"
-                class="w-7 h-7 rounded-full text-[13px] font-black flex items-center justify-center transition active:scale-90 ${filled ? 'bg-emerald-400 text-gray-950' : 'bg-white/15 text-white/75 border border-white/25'}">
+              <button type="button" onclick="event.stopPropagation(); setCardSpend('${card.id}', ${i + 1})" class="w-7 h-7 rounded-full text-[13px] font-black flex items-center justify-center transition active:scale-90 ${filled ? 'bg-emerald-400 text-gray-950' : 'bg-white/15 text-white/75 border border-white/25'}">
                 ${i + 1}
               </button>
             `;
@@ -659,11 +722,9 @@ function renderWallet() {
             <div>
               <div class="text-[11px] font-bold text-white/75 mb-0.5">${c.backSpendTrack} (${spendDone}/${spendTarget})</div>
               <div class="flex items-center gap-1">
-                <button type="button" onclick="event.stopPropagation(); adjustCardSpend('${card.id}', -1)"
-                  class="w-7 h-7 rounded-full bg-white/15 text-[14px] font-black text-white flex items-center justify-center shrink-0">−</button>
+                <button type="button" onclick="event.stopPropagation(); adjustCardSpend('${card.id}', -1)" class="w-7 h-7 rounded-full bg-white/15 text-[14px] font-black text-white flex items-center justify-center shrink-0">−</button>
                 <span class="px-2 py-0.5 rounded-lg bg-black/30 text-[12.5px] font-black whitespace-nowrap ${spendDone >= spendTarget ? 'text-emerald-300' : 'text-amber-200'}">${spendDone} / ${spendTarget}</span>
-                <button type="button" onclick="event.stopPropagation(); adjustCardSpend('${card.id}', 1)"
-                  class="px-2.5 h-7 rounded-full bg-emerald-400 text-[12px] font-black text-gray-950 flex items-center justify-center shrink-0 whitespace-nowrap">+1 笔</button>
+                <button type="button" onclick="event.stopPropagation(); adjustCardSpend('${card.id}', 1)" class="px-2.5 h-7 rounded-full bg-emerald-400 text-[12px] font-black text-gray-950 flex items-center justify-center shrink-0 whitespace-nowrap">+1 笔</button>
               </div>
             </div>
           `);
@@ -675,8 +736,7 @@ function renderWallet() {
         leftSideControls.push(`
           <div>
             <div class="text-[11px] font-bold text-white/75 mb-0.5">${c.backDepositTrack} ($${depDone}/$${depTarget})</div>
-            <button type="button" onclick="event.stopPropagation(); toggleCardDeposit('${card.id}')"
-              class="px-2.5 py-1 rounded-full text-[11.5px] font-extrabold whitespace-nowrap ${depOk ? 'bg-emerald-400 text-gray-950' : 'bg-amber-400/30 text-amber-100 border border-amber-300/35'}">
+            <button type="button" onclick="event.stopPropagation(); toggleCardDeposit('${card.id}')" class="px-2.5 py-1 rounded-full text-[11.5px] font-extrabold whitespace-nowrap ${depOk ? 'bg-emerald-400 text-gray-950' : 'bg-amber-400/30 text-amber-100 border border-amber-300/35'}">
               ${depOk ? (lang === 'zh' ? '✓ 本月转入已达标' : '✓ Deposit Met') : (lang === 'zh' ? '点此标记已转入' : 'Mark Deposited')}
             </button>
           </div>
@@ -701,6 +761,7 @@ function renderWallet() {
       const rescueText = rule.broken && needGrowth > 0
         ? (lang === 'zh' ? `PayID 补入 $${Math.ceil(needGrowth)} 救回` : `PayID +$${Math.ceil(needGrowth)} to rescue`)
         : '';
+
       dynamicRuleBlock = `
         <div onclick="event.stopPropagation()" class="flex items-center justify-between gap-2 bg-white/[0.07] border border-white/15 rounded-xl px-2.5 py-1.5">
           <div class="min-w-0">${leftSideControls.join('')}</div>
@@ -710,8 +771,7 @@ function renderWallet() {
                 ${lang === 'zh' ? '净增长' : 'Growth'} ${diffStr} ${rescueText ? `· ${rescueText}` : ''}
               </span>
             ` : ''}
-            <button type="button" onclick="openLedgerModal('${card.id}')"
-              class="px-2.5 py-0.5 rounded-full bg-white/15 text-[11.5px] font-extrabold text-white whitespace-nowrap">
+            <button type="button" onclick="openLedgerModal('${card.id}')" class="px-2.5 py-0.5 rounded-full bg-white/15 text-[11.5px] font-extrabold text-white whitespace-nowrap">
               ${c.backLedgerBtn}
             </button>
           </div>
@@ -741,18 +801,15 @@ function renderWallet() {
                   <span class="inline-block mt-1.5 px-3 py-0.5 rounded-full text-[13px] font-extrabold ${rule.badgeClass}">${rule.badgeText}</span>
                 </div>
               </div>
-
               <div class="flex items-center justify-between gap-2 pt-1">
                 <span class="text-[19px] font-extrabold tracking-[0.16em] text-white">${last4Str}</span>
                 <span class="text-[13px] font-bold text-white/80">${c.flipBtn}</span>
               </div>
-
               <div class="pt-2.5 border-t border-white/20 flex items-baseline justify-between gap-2 text-[17px]">
                 <span class="font-extrabold text-white truncate">${card.nick[lang]} · ${fmtMoney(card.balance)}</span>
                 <span class="font-black text-emerald-200 shrink-0">${estMoStr}</span>
               </div>
             </div>
-
             <div onclick="flipWalletCard('${card.id}')" class="card-face card-back wallet-rim bg-[#141820] text-white p-3.5 flex flex-col justify-between gap-1.5 cursor-pointer">
               <div>
                 <div class="card-magstripe"></div>
@@ -761,9 +818,7 @@ function renderWallet() {
                   <span class="text-gray-900 shrink-0 whitespace-nowrap">${c.backCap} ${capFormatted}</span>
                 </div>
               </div>
-
               ${dynamicRuleBlock}
-
               <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl ${rule.broken ? 'bg-red-950/75 border border-red-400/40' : 'bg-amber-950/45 border border-amber-400/25'}">
                 <p class="text-[12px] font-extrabold text-white leading-snug line-clamp-2 flex-1">
                   ${rule.broken ? rule.alertText : card.pitfall[lang]}
@@ -945,7 +1000,6 @@ function renderCalc() {
   const bal = Math.max(0, parseFloat(document.getElementById('inpCalcBal').value) || 0);
   const curr = Math.max(0, parseFloat(document.getElementById('inpCalcCurr').value) || 0);
   const targ = Math.max(0, parseFloat(document.getElementById('inpCalcTarg').value) || 0);
-
   const effTarg = offsetEnabled ? (targ / (1 - 0.32)) : targ;
   const spread = Math.max(0, effTarg - curr);
   const annual = bal * (spread / 100);
@@ -991,21 +1045,148 @@ function renderCalc() {
       </div>
     `);
   }
-
   document.getElementById('smartSplitRows').innerHTML = splitRows.join('');
 }
+
+function inferRuleFromRateCard(r) {
+  const condStr = `${(r.cond && (r.cond.zh || r.cond.en)) || ''} ${(r.pitfall && (r.pitfall.zh || r.pitfall.en)) || ''}`.toLowerCase();
+  const hasSpend = condStr.includes('刷卡') || condStr.includes('消费') || condStr.includes('card txn') || condStr.includes('card purchase');
+  const hasGrowth = condStr.includes('净增长') || condStr.includes('高于上月') || condStr.includes('grow balance') || condStr.includes('net growth');
+  const hasDeposit = condStr.includes('转入') || condStr.includes('存入') || condStr.includes('deposit');
+  const isNoHoops = (Array.isArray(r.tags) && r.tags.includes('no_hoops')) || condStr.includes('零条件') || condStr.includes('no hoops') || condStr.includes('无需刷卡');
+
+  if (isNoHoops && !hasSpend && !hasGrowth && !hasDeposit) {
+    return {
+      ruleType: 'no_hoops',
+      spendTarget: 0,
+      minGrowth: 0,
+      depositTarget: 0
+    };
+  }
+  if (hasSpend && hasGrowth) {
+    return {
+      ruleType: 'spend_and_growth',
+      spendTarget: 5,
+      minGrowth: 0.01,
+      depositTarget: 0
+    };
+  }
+  if (hasSpend) {
+    return {
+      ruleType: 'spend_only',
+      spendTarget: 5,
+      minGrowth: 0,
+      depositTarget: 0
+    };
+  }
+  if (hasGrowth) {
+    return {
+      ruleType: 'growth_only',
+      spendTarget: 0,
+      minGrowth: 100,
+      depositTarget: 0
+    };
+  }
+  return {
+    ruleType: 'deposit_only',
+    spendTarget: 0,
+    minGrowth: 0,
+    depositTarget: 500
+  };
+}
+
+window.addRateCardToWallet = function(rateId) {
+  const r = rateCards.find(item => item.id === rateId);
+  if (!r || r.closedRetail) return;
+  const c = COPY[lang];
+  const ruleMeta = inferRuleFromRateCard(r);
+  const capVal = Number(r.capNum) > 0 ? Number(r.capNum) : 250000;
+  const baseVal = typeof r.baseRate === 'number' ? r.baseRate : 0;
+  const bonusVal = typeof r.rate === 'number' ? r.rate : baseVal;
+  const defaultBal = Math.min(20000, capVal);
+
+  walletCards.push({
+    id: `${r.id}-${Date.now()}`,
+    bank: r.bank,
+    holder: holderFilter !== 'all' ? holderFilter : 'self',
+    nick: {
+      zh: r.prodZh || `${r.bank} 账户`,
+      en: r.prodEn || `${r.bank} Account`
+    },
+    last4: '',
+    prevMonthBalance: Math.max(0, defaultBal - (ruleMeta.minGrowth || 0)),
+    balance: defaultBal,
+    cap: capVal,
+    baseRate: baseVal,
+    bonusRate: bonusVal,
+    ruleType: ruleMeta.ruleType,
+    spendDone: 0,
+    spendTarget: ruleMeta.spendTarget,
+    minGrowth: ruleMeta.minGrowth,
+    depositDone: 0,
+    depositTarget: ruleMeta.depositTarget,
+    flipped: false,
+    gradient: r.gradient || 'bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-[#0F172A]',
+    pitfall: r.pitfall || {
+      zh: '留意每月达标与月底结算时间。',
+      en: 'Watch monthly qualification and month-end settlement.'
+    }
+  });
+
+  pickModeForWallet = false;
+  saveLocalState();
+  renderWallet();
+  renderCalc();
+  renderRates();
+  switchTab('wallet');
+  notify(`${c.toastAdded}：${r.bank}`);
+};
+
+window.openCustomOtherBankModal = function() {
+  pickModeForWallet = false;
+  renderRates();
+  const selBank = document.getElementById('selModalBank');
+  if (selBank) {
+    selBank.value = 'custom';
+    selBank.dispatchEvent(new Event('change'));
+  }
+  const addModal = document.getElementById('addCardModal');
+  if (addModal) {
+    addModal.classList.remove('hidden');
+    addModal.classList.add('flex');
+  }
+};
 
 function renderRates() {
   const c = COPY[lang];
   const rows = filterKey === 'all' ? rateCards : rateCards.filter(r => r.tags.includes(filterKey));
 
-  document.getElementById('rateCardsList').innerHTML = rows.map(r => {
+  const rateCardsHtml = rows.map(r => {
     const est50k = Math.round((50000 * (r.rate / 100)) / 12);
     const primaryProd = lang === 'zh' ? r.prodZh : r.prodEn;
     const secondaryProd = lang === 'zh' ? r.prodEn : '';
     const rateDisplay = r.closedRetail ? (lang === 'zh' ? '停新户' : 'Closed') : `${r.rate.toFixed(2)}%`;
     const capDisplay = r.closedRetail ? (lang === 'zh' ? '零售业务退出' : 'Retail Exit') : `${c.capShort} ${r.capText}`;
     const monthlyDisplay = r.closedRetail ? '—' : `~$${est50k}/m`;
+
+    const backActionHtml = r.closedRetail
+      ? `
+        <span class="px-3.5 py-1.5 rounded-full bg-red-500/25 border border-red-400/40 text-red-200 text-[13px] font-extrabold">
+          ${lang === 'zh' ? '已停止新零售开户' : 'New Retail Closed'}
+        </span>
+      `
+      : pickModeForWallet
+        ? `
+          <button type="button" onclick="event.stopPropagation(); addRateCardToWallet('${r.id}')" class="px-4 py-1.5 rounded-full bg-emerald-400 text-gray-950 text-[13.5px] font-black">
+            + ${c.addToWallet}
+          </button>
+        `
+        : `
+          <button type="button" onclick="event.stopPropagation(); sendRateToCalc(${r.rate})" class="px-4 py-1.5 rounded-full bg-[#007AFF] text-white text-[13.5px] font-extrabold">
+            ${c.sendToCalc} (${r.rate.toFixed(2)}%)
+          </button>
+        `;
+
     return `
       <div class="card-scene">
         <div class="card-3d ${r.flipped ? 'flipped' : ''}">
@@ -1028,18 +1209,15 @@ function renderRates() {
                 <div class="text-[15px] font-extrabold text-white/95 mt-0.5">${monthlyDisplay}</div>
               </div>
             </div>
-
             <div class="flex items-center justify-between gap-2 pt-1">
               <span class="text-[15px] font-extrabold tracking-wider text-white/90">${r.date}</span>
-              <span class="text-[13px] font-bold text-white/80 shrink-0">${c.flipCard}</span>
+              <span class="text-[13px] font-bold text-white/80 shrink-0">${pickModeForWallet && !r.closedRetail ? (lang === 'zh' ? '点卡面看“加入卡包” ↻' : 'Tap to Add to Wallet ↻') : c.flipCard}</span>
             </div>
-
             <div class="pt-2 border-t border-white/20 flex items-center justify-between gap-2 text-[15px]">
               <span class="font-extrabold text-white truncate">${r.bank}</span>
               <span class="text-white/95 font-bold shrink-0">${r.closedRetail ? (lang === 'zh' ? '请勿新开户' : 'Do Not Apply') : c.est50k}</span>
             </div>
           </div>
-
           <div onclick="flipRateCard('${r.id}')" class="card-face card-back wallet-rim bg-[#141820] text-white p-4 flex flex-col justify-between cursor-pointer">
             <div>
               <div class="card-magstripe"></div>
@@ -1048,7 +1226,6 @@ function renderRates() {
                 <span class="text-gray-900 shrink-0">${capDisplay}</span>
               </div>
             </div>
-
             <div class="space-y-1.5">
               <div class="px-3 py-2 rounded-xl bg-white/[0.08] border border-white/15">
                 <div class="text-[12px] font-black text-emerald-300">${c.backCond}</div>
@@ -1059,24 +1236,36 @@ function renderRates() {
                 <p class="text-[14.5px] font-extrabold text-white leading-snug line-clamp-1">${r.pitfall[lang]}</p>
               </div>
             </div>
-
             <div class="flex items-center justify-between gap-2">
               <span class="text-[14px] font-extrabold text-white/80">${r.date}</span>
-              ${r.closedRetail ? `
-                <span class="px-3.5 py-1.5 rounded-full bg-red-500/25 border border-red-400/40 text-red-200 text-[13px] font-extrabold">
-                  ${lang === 'zh' ? '已停止新零售开户' : 'New Retail Closed'}
-                </span>
-              ` : `
-                <button type="button" onclick="event.stopPropagation(); sendRateToCalc(${r.rate})" class="px-4 py-1.5 rounded-full bg-[#007AFF] text-white text-[13.5px] font-extrabold">
-                  ${c.sendToCalc} (${r.rate.toFixed(2)}%)
-                </button>
-              `}
+              ${backActionHtml}
             </div>
           </div>
         </div>
       </div>
     `;
   }).join('');
+
+  const otherBankWhiteCardHtml = `
+    <div onclick="openCustomOtherBankModal()" class="rounded-3xl bg-white text-gray-900 border-2 border-dashed border-gray-300 hover:border-gray-900 p-5 shadow-2xs transition cursor-pointer">
+      <div class="flex items-start justify-between gap-3">
+        <div class="space-y-2 min-w-0">
+          <div class="inline-flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gray-100 text-gray-900 text-[20px] font-black border border-gray-200">+</span>
+            <span class="text-[20px] font-black tracking-tight text-gray-900 truncate">${c.otherBankTitle}</span>
+          </div>
+          <p class="text-[13.5px] font-semibold text-gray-600 leading-snug">${c.otherBankSub}</p>
+        </div>
+        <span class="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-[12px] font-extrabold border border-gray-200 shrink-0">${c.otherBankBadge}</span>
+      </div>
+      <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
+        <span class="text-[13px] font-bold text-gray-400">Custom Bank · Local Rule</span>
+        <span class="px-4 py-1.5 rounded-full bg-[#111827] text-white text-[13.5px] font-extrabold shrink-0">${c.otherBankAction}</span>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('rateCardsList').innerHTML = rateCardsHtml + otherBankWhiteCardHtml;
 }
 
 window.flipRateCard = function(id) {
@@ -1094,6 +1283,9 @@ window.sendRateToCalc = function(rateVal) {
 };
 
 function switchTab(view) {
+  if (view !== 'rates') {
+    pickModeForWallet = false;
+  }
   document.querySelectorAll('.nav-tab').forEach(btn => {
     const active = btn.dataset.view === view;
     btn.className = active
@@ -1103,9 +1295,11 @@ function switchTab(view) {
   ['wallet', 'calc', 'rates', 'rba'].forEach(v => {
     document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
   });
+  if (view === 'rates') {
+    renderRates();
+  }
 }
 
-let policyAlerts = [];
 function renderRba() {
   const listEl = document.getElementById('rbaEventsList');
   const alertHtml = (Array.isArray(policyAlerts) && policyAlerts.length > 0)
@@ -1164,16 +1358,12 @@ window.exportBackupJson = function() {
     syncMode,
     cards: walletCards
   }, null, 2);
-
   const ta = document.createElement('textarea');
   ta.value = payload;
   document.body.appendChild(ta);
   ta.select();
-  try {
-    document.execCommand('copy');
-  } catch (e) {}
+  try { document.execCommand('copy'); } catch (e) {}
   document.body.removeChild(ta);
-
   try {
     const blob = new Blob([payload], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -1185,7 +1375,6 @@ window.exportBackupJson = function() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   } catch (e) {}
-
   notify(COPY[lang].toastBackup);
 };
 
@@ -1213,9 +1402,7 @@ window.handleRestoreFile = function(event) {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = e => {
-    applyRestoredJsonString(String(e.target.result || ''));
-  };
+  reader.onload = e => { applyRestoredJsonString(String(e.target.result || '')); };
   reader.readAsText(file);
 };
 
@@ -1232,6 +1419,7 @@ window.resetDemoState = function() {
   walletCards = JSON.parse(JSON.stringify(INITIAL_WALLET_CARDS));
   holderFilter = 'all';
   focusedCardId = null;
+  pickModeForWallet = false;
   document.querySelectorAll('.hflt-btn').forEach(b => {
     const active = b.dataset.holder === 'all';
     b.className = active
@@ -1321,14 +1509,15 @@ document.querySelectorAll('.flt-btn').forEach(btn => {
 
 const modal = document.getElementById('addCardModal');
 document.getElementById('btnOpenAdd').addEventListener('click', () => {
-  modal.classList.remove('hidden');
-  modal.classList.add('flex');
+  pickModeForWallet = true;
+  switchTab('rates');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  notify(COPY[lang].toastPickMode);
 });
 document.getElementById('btnCloseModal').addEventListener('click', () => {
   modal.classList.add('hidden');
   modal.classList.remove('flex');
 });
-
 document.getElementById('btnCloseLedger').addEventListener('click', () => {
   document.getElementById('ledgerModal').classList.add('hidden');
   document.getElementById('ledgerModal').classList.remove('flex');
@@ -1362,7 +1551,7 @@ document.getElementById('btnSaveCard').addEventListener('click', () => {
   };
 
   let p = presets[choice];
-  if (choice === 'custom') {
+  if (choice === 'custom' || !p) {
     const cName = document.getElementById('inpCustomBankName').value.trim() || 'Custom Bank';
     const cBonus = parseFloat(document.getElementById('inpCustomBonus').value) || 5.50;
     const cBase = parseFloat(document.getElementById('inpCustomBase').value) || 0.10;
@@ -1415,6 +1604,7 @@ document.getElementById('btnSaveCard').addEventListener('click', () => {
   saveLocalState();
   renderWallet();
   renderCalc();
+  switchTab('wallet');
   notify(COPY[lang].toastAdded);
 });
 
@@ -1438,55 +1628,16 @@ window.notify = function(msg) {
 };
 
 const FALLBACK_RULES = {
-  "version": "2.2.0",
-  "updatedAt": "2026-12-02",
-  "initialWalletCards": [
-    { "id": "wbc-1", "bank": "Westpac", "holder": "self", "nick": { "zh": "主储蓄账户", "en": "Primary Savings" }, "last4": "4821", "prevMonthBalance": 45500, "balance": 45000, "cap": 30000, "baseRate": 0.1, "bonusRate": 6.2, "ruleType": "spend_and_growth", "spendDone": 5, "spendTarget": 5, "minGrowth": 0.01, "flipped": false, "gradient": "bg-gradient-to-br from-[#B91C1C] via-[#991B1B] to-[#6B0F0F]", "pitfall": { "zh": "18–40岁高息上限仅 $30k，本月余额比上月底少 $500（负增长），已跌回 0.10%！", "en": "Youth bonus caps at $30k; balance dropped $500 below last month—reverted to 0.10%!" } },
-    { "id": "ing-1", "bank": "ING", "holder": "spouse", "nick": { "zh": "家庭日常高息", "en": "Household Saver" }, "last4": "9104", "prevMonthBalance": 81500, "balance": 82000, "cap": 100000, "baseRate": 0.05, "bonusRate": 6.0, "ruleType": "spend_and_growth", "spendDone": 4, "spendTarget": 5, "minGrowth": 0.01, "flipped": false, "gradient": "bg-gradient-to-br from-[#EA580C] via-[#C2410C] to-[#7C2D12]", "pitfall": { "zh": "全年龄适用！已刷 4/5 笔，还差 1 笔入账（Settled），切勿等到每月 28 号后刷卡。", "en": "All ages eligible! 4/5 card txns done—1 more settled txn needed before month-end." } },
-    { "id": "ba-1", "bank": "Bank Australia", "holder": "self", "nick": { "zh": "零刷卡增长账户", "en": "Growth Saver" }, "last4": "3370", "prevMonthBalance": 15950, "balance": 16000, "cap": 100000, "baseRate": 0.05, "bonusRate": 5.55, "ruleType": "growth_only", "spendDone": 0, "spendTarget": 0, "minGrowth": 100, "flipped": false, "gradient": "bg-gradient-to-br from-[#0F766E] via-[#115E59] to-[#064E3B]", "pitfall": { "zh": "无需刷卡！但要求每月净增长 ≥ $100 且零取款（当前仅增 +$50，还差 $50 达标）。", "en": "No card spend! Requires +$100/mo net growth & 0 withdrawals (+$50 so far; $50 short)." } },
-    { "id": "amp-1", "bank": "AMP Bank", "holder": "parents", "nick": { "zh": "父母省心养老金", "en": "Parents Nest Egg" }, "last4": "7719", "prevMonthBalance": 20000, "balance": 20000, "cap": 250000, "baseRate": 0.85, "bonusRate": 5.75, "ruleType": "no_hoops", "spendDone": 0, "spendTarget": 0, "minGrowth": 0, "introDaysLeft": 12, "flipped": false, "gradient": "bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-[#0F172A]", "pitfall": { "zh": "41岁+ 及父母首选：无需刷卡、无强制增长，留意迎新优惠剩余 12 天到期。", "en": "Top 41+ & parents \"pick\": zero hoops; promotional bonus has 12 days left." } }
-  ],
-  "rateCards": [
-    { "id": "r-boq", "bank": "BOQ", "prodZh": "昆士兰银行 未来高息储蓄", "prodEn": "Future Saver (14–35)", "rate": 6.25, "base": 0.4, "capNum": 50000, "capText": "$50,000", "date": "2026-11-13", "tags": ["youth"], "gradient": "bg-gradient-to-br from-[#1D4ED8] via-[#1E40AF] to-[#172554]", "flipped": false, "cond": { "zh": "限 14–35 岁，每月存 $1,000 + 消费卡刷 5 笔入账", "en": "Age 14–35 only, deposit $1,000/mo + 5 settled card txns" }, "pitfall": { "zh": "36 岁以上无法申请，且超出 $50k 部分利率大幅下降。", "en": "Not available for age 36+; above $50k earns lower tier." } },
-    { "id": "r-westpac", "bank": "Westpac", "prodZh": "西太平洋银行 青年高息账户", "prodEn": "Westpac Life (18–40)", "rate": 6.2, "base": 0.1, "capNum": 30000, "capText": "$30,000", "date": "2026-11-13", "tags": ["youth"], "gradient": "bg-gradient-to-br from-[#B91C1C] via-[#991B1B] to-[#6B0F0F]", "flipped": false, "cond": { "zh": "限 18–40 岁，余额比上月底多至少 $0.01 + 刷卡 5 笔", "en": "Age 18–40 only, net growth ≥ $0.01 + 5 settled Choice txns" }, "pitfall": { "zh": "41 岁起自动失去青年高息，高息上限仅 $30k。", "en": "Youth bonus ends at age 41; capped at $30k." } },
-    { "id": "r-ing", "bank": "ING", "prodZh": "ING 储蓄最大化账户 (全年龄)", "prodEn": "Savings Maximiser (All Ages)", "rate": 6.0, "base": 0.05, "capNum": 100000, "capText": "$100,000", "date": "2026-11-13", "tags": ["41plus", "intro"], "gradient": "bg-gradient-to-br from-[#EA580C] via-[#C2410C] to-[#7C2D12]", "flipped": false, "cond": { "zh": "无年龄限制！外部转入 $1,000+、刷卡 5 笔且余额高于上月", "en": "All ages \"eligible\": $1,000+ deposit, 5 card txns, higher balance" }, "pitfall": { "zh": "40 岁以上也能拿 6.00%，但月底 Pending 未入账极易破功。", "en": "41+ eligible for 6.00%, but month-end Pending txns can break it." } },
-    { "id": "r-amp", "bank": "AMP Bank", "prodZh": "AMP 零条件随心储蓄 (全年龄)", "prodEn": "AMP Bank GO Save (All Ages)", "rate": 5.75, "base": 0.85, "capNum": 250000, "capText": "$250,000", "date": "2026-11-09", "tags": ["41plus", "no_hoops"], "gradient": "bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-[#0F172A]", "flipped": false, "cond": { "zh": "无年龄限制、无每月刷卡、无强制存入或增长门槛", "en": "All ages; no monthly card spend, deposit, or growth hoops" }, "pitfall": { "zh": "最适合 41 岁+ 及父母长辈大额资金省心停泊。", "en": "Top hassle-free choice for 41+ and senior savers." } },
-    { "id": "r-rabo", "bank": "Rabobank", "prodZh": "荷兰合作银行 高息迎新储蓄", "prodEn": "High Interest Savings (4m Intro)", "rate": 5.75, "base": 4.15, "capNum": 250000, "capText": "$250,000", "date": "2026-11-14", "tags": ["41plus", "intro", "no_hoops"], "gradient": "bg-gradient-to-br from-[#C2410C] via-[#9A3412] to-[#431407]", "flipped": false, "cond": { "zh": "无年龄限制，新客户前 4 个月零条件享高息", "en": "All ages; 4-month no-hoops intro bonus for new customers" }, "pitfall": { "zh": "4 个月迎新期满后回落至常规利率，适合短期轮动。", "en": "Reverts to ongoing rate after 4 months." } },
-    { "id": "r-cba", "bank": "CommBank", "prodZh": "联邦银行 网上高息储蓄", "prodEn": "NetBank Saver (5m Intro)", "rate": 5.75, "base": 0.35, "capNum": 250000, "capText": "$250,000", "date": "2026-11-13", "tags": ["41plus", "intro"], "gradient": "bg-gradient-to-br from-[#27272A] via-[#18181B] to-[#09090B]", "flipped": false, "cond": { "zh": "无年龄限制，新开户前 5 个月享迎新期高息，无需刷卡", "en": "All ages; 5-month introductory bonus rate with no card spend" }, "pitfall": { "zh": "5 个月迎新期一到利率自动腰斩，到期前务必搬家。", "en": "Reverts to low standard rate after 5-month intro." } },
-    { "id": "r-stgeorge", "bank": "St.George", "prodZh": "圣乔治银行 奖励储蓄", "prodEn": "Incentive Saver", "rate": 5.65, "base": 0.25, "capNum": 250000, "capText": "$250,000", "date": "2026-11-13", "tags": ["41plus"], "gradient": "bg-gradient-to-br from-[#991B1B] via-[#7F1D1D] to-[#450A0A]", "flipped": false, "cond": { "zh": "全年龄适用，每月余额净增长并满足关联账户条件", "en": "All ages; grow balance monthly and meet linked rules" }, "pitfall": { "zh": "当月未净增长将无法拿到奖金利率。", "en": "No monthly growth forfeits bonus interest." } },
-    { "id": "r-bom", "bank": "Bank of Melbourne", "prodZh": "墨尔本银行 奖励储蓄", "prodEn": "Incentive Saver", "rate": 5.65, "base": 0.25, "capNum": 250000, "capText": "$250,000", "date": "2026-11-13", "tags": ["41plus"], "gradient": "bg-gradient-to-br from-[#4C1D95] via-[#5B21B6] to-[#2E1065]", "flipped": false, "cond": { "zh": "全年龄适用，每月余额净增长并满足关联账户活跃要求", "en": "All ages; monthly net balance growth + linked account rule" }, "pitfall": { "zh": "与 Westpac 集团共享后端规则，注意跨行转账截止时间。", "en": "Watch interbank transfer cutoff before month-end." } },
-    { "id": "r-banksa", "bank": "BankSA", "prodZh": "南澳银行 奖励储蓄", "prodEn": "Incentive Saver", "rate": 5.65, "base": 0.25, "capNum": 250000, "capText": "$250,000", "date": "2026-11-13", "tags": ["41plus"], "gradient": "bg-gradient-to-br from-[#9F1239] via-[#881337] to-[#4C0519]", "flipped": false, "cond": { "zh": "全年龄适用，每月余额净增长并保持账户正常状态", "en": "All ages; monthly net balance growth required" }, "pitfall": { "zh": "当月发生大额取款容易导致净增长不达标。", "en": "Withdrawals can break monthly net growth." } },
-    { "id": "r-ubank", "bank": "ubank", "prodZh": "ubank 优银行高息储蓄", "prodEn": "ubank Save", "rate": 5.6, "base": 0.0, "capNum": 250000, "capText": "$250,000", "date": "2026-11-10", "tags": ["41plus", "intro"], "gradient": "bg-gradient-to-br from-[#BE123C] via-[#9F1239] to-[#4C0519]", "flipped": false, "cond": { "zh": "全年龄适用，每月转入 $500+ 至关联账户（无需刷卡）", "en": "All ages; deposit $500+/mo into linked account (no card spend)" }, "pitfall": { "zh": "若当月忘记转入 $500，当月利息直接归零。", "en": "Missing the $500 monthly deposit drops rate to 0%." } },
-    { "id": "r-anz", "bank": "ANZ Plus", "prodZh": "澳新数字银行 增长储蓄", "prodEn": "ANZ Plus Growth Saver", "rate": 5.6, "base": 0.5, "capNum": 250000, "capText": "$250,000", "date": "2026-11-13", "tags": ["41plus"], "gradient": "bg-gradient-to-br from-[#0F4C81] via-[#1E3A8A] to-[#091E3A]", "flipped": false, "cond": { "zh": "全年龄适用，每月余额净增长 ≥ $100（无需刷卡）", "en": "All ages; net monthly balance growth ≥ $100 (no card spend)" }, "pitfall": { "zh": "月底最后一天转入若未实时到账，会算作下月净增长。", "en": "Late month-end transfers may post next month." } },
-    { "id": "r-suncorp", "bank": "Suncorp", "prodZh": "太阳 corp 增长储蓄", "prodEn": "Growth Saver", "rate": 5.6, "base": 0.35, "capNum": 250000, "capText": "$250,000", "date": "2026-11-12", "tags": ["41plus"], "gradient": "bg-gradient-to-br from-[#0369A1] via-[#0284C7] to-[#082F49]", "flipped": false, "cond": { "zh": "全年龄适用，每月净增 $200+ 且最多取款 1 次", "en": "All ages; grow balance by $200+/mo with max 1 withdrawal" }, "pitfall": { "zh": "当月取款超过 1 次将直接失去奖金利率。", "en": "More than 1 withdrawal forfeits bonus interest." } },
-    { "id": "r-virgin", "bank": "Virgin Money", "prodZh": "维珍金融 加速高息储蓄", "prodEn": "Boost Saver", "rate": 5.55, "base": 0.15, "capNum": 250000, "capText": "$250,000", "date": "2026-11-14", "tags": ["41plus"], "gradient": "bg-gradient-to-br from-[#B91C1C] via-[#991B1B] to-[#450A0A]", "flipped": false, "cond": { "zh": "全年龄适用，每月转入 $1,000+ 且借记卡消费 5 笔", "en": "All ages; deposit $1,000+/mo + 5 settled card purchases" }, "pitfall": { "zh": "开启 Lock Saver 锁定功能还可额外获得锁定加息。", "en": "Lock Saver feature offers extra bonus if funds stay locked." } },
-    { "id": "r-bankaus", "bank": "Bank Australia", "prodZh": "澳洲互助银行 奖金储蓄", "prodEn": "Bonus Saver", "rate": 5.55, "base": 0.05, "capNum": 100000, "capText": "$100,000", "date": "2026-11-14", "tags": ["41plus"], "gradient": "bg-gradient-to-br from-[#0F766E] via-[#115E59] to-[#064E3B]", "flipped": false, "cond": { "zh": "全年龄适用，每月净增长 ≥ $100 且当月零取款", "en": "All ages; net growth ≥ $100/mo + zero withdrawals" }, "pitfall": { "zh": "哪怕取款 $1 都会导致当月降回 0.05%。", "en": "Even a $1 withdrawal drops rate to 0.05%." } },
-    { "id": "r-mystate", "bank": "MyState", "prodZh": "MyState 奖励高息储蓄", "prodEn": "Bonus Saver", "rate": 5.5, "base": 0.15, "capNum": 250000, "capText": "$250,000", "date": "2026-11-12", "tags": ["41plus"], "gradient": "bg-gradient-to-br from-[#047857] via-[#065F46] to-[#022C22]", "flipped": false, "cond": { "zh": "全年龄适用，每月存入 $20+ 且借记卡消费 5 笔入账", "en": "All ages; deposit $20+/mo + 5 settled Visa debit purchases" }, "pitfall": { "zh": "需确保 5 笔消费在月底前完成结算。", "en": "Ensure all 5 card purchases settle before month-end." } },
-    { "id": "r-bankwest", "bank": "Bankwest", "prodZh": "西澳银行 英雄高息储蓄", "prodEn": "Hero Saver", "rate": 5.5, "base": 0.15, "capNum": 250000, "capText": "$250,000", "date": "2026-11-13", "tags": ["41plus"], "gradient": "bg-gradient-to-br from-[#7C2D12] via-[#9A3412] to-[#431407]", "flipped": false, "cond": { "zh": "全年龄适用，每月存入 $200+ 且当月零取款", "en": "All ages; deposit $200+/mo with zero withdrawals" }, "pitfall": { "zh": "发生取款即降回基础利率。", "en": "Any withdrawal drops interest to base tier." } },
-    { "id": "r-gsb", "bank": "Great Southern Bank", "prodZh": "大南方银行 目标储蓄", "prodEn": "Goal Saver", "rate": 5.5, "base": 0.25, "capNum": 100000, "capText": "$100,000", "date": "2026-11-15", "tags": ["41plus"], "gradient": "bg-gradient-to-br from-[#1E40AF] via-[#1D4ED8] to-[#1E3A8A]", "flipped": false, "cond": { "zh": "全年龄适用，每月转入 $500+ 且刷卡 5 笔入账", "en": "All ages; deposit $500+/mo + 5 settled card transactions" }, "pitfall": { "zh": "计息上限 $100k，超额部分按低息计算。", "en": "Bonus rate applies up to $100k cap." } },
-    { "id": "r-me", "bank": "ME Bank", "prodZh": "ME 银行 家庭高息储蓄", "prodEn": "HomeME Savings", "rate": 5.45, "base": 0.15, "capNum": 100000, "capText": "$100,000", "date": "2026-11-14", "tags": ["41plus"], "gradient": "bg-gradient-to-br from-[#065F46] via-[#047857] to-[#064E3B]", "flipped": false, "cond": { "zh": "全年龄适用，每月余额净增长且关联消费卡刷卡达标", "en": "All ages; grow balance monthly + linked SpendME card activity" }, "pitfall": { "zh": "条件较多，适合已习惯用 ME 卡日常消费的用户。", "en": "Multiple hoops; best if using SpendME daily." } },
-    { "id": "r-macquarie", "bank": "Macquarie", "prodZh": "麦格理银行 零条件储蓄", "prodEn": "Savings Account", "rate": 5.35, "base": 5.35, "capNum": 1000000, "capText": "$1,000,000", "date": "2026-11-11", "tags": ["41plus", "no_hoops"], "gradient": "bg-gradient-to-br from-[#18181B] via-[#27272A] to-[#09090B]", "flipped": false, "cond": { "zh": "全年龄真正零条件！无需刷卡、无最低存款、上限高达 $1M", "en": "All ages, zero hoops—no spend, no growth rule, up to $1M cap" }, "pitfall": { "zh": "41 岁+ 大额资金（$250k–$1M）停泊首选，省心不操心。", "en": "Top pick for 41+ large balances ($250k–$1M) with zero hassle." } },
-    { "id": "r-up", "bank": "Up Bank", "prodZh": "Up 数字银行 储蓄罐", "prodEn": "Up Saver", "rate": 5.35, "base": 0.0, "capNum": 250000, "capText": "$250,000", "date": "2026-11-13", "tags": ["41plus"], "gradient": "bg-gradient-to-br from-[#D97706] via-[#B45309] to-[#78350F]", "flipped": false, "cond": { "zh": "全年龄适用，每月用 Up 卡完成 5 笔有效消费即可解锁", "en": "All ages; make 5 eligible Up card purchases/mo across Savers" }, "pitfall": { "zh": "不限制余额必须净增长，适合经常需要动用存款的人。", "en": "No balance growth required—withdraw freely once 5 txns done." } },
-    { "id": "r-bendigo", "bank": "Bendigo Bank", "prodZh": "本迪戈银行 奖励储蓄", "prodEn": "Reward Saver", "rate": 5.35, "base": 0.15, "capNum": 250000, "capText": "$250,000", "date": "2026-11-23", "tags": ["41plus"], "gradient": "bg-gradient-to-br from-[#374151] via-[#1F2937] to-[#111827]", "flipped": false, "cond": { "zh": "全年龄适用，每月余额净增长并满足账户活跃规则", "en": "All ages; monthly net balance growth required" }, "pitfall": { "zh": "网点遍布全澳，适合习惯线下银行服务的长辈。", "en": "Wide branch network; ensure balance grows each month." } },
-    { "id": "r-nab", "bank": "NAB", "prodZh": "澳洲国民银行 奖励储蓄", "prodEn": "NAB Reward Saver", "rate": 5.25, "base": 0.1, "capNum": 250000, "capText": "$250,000", "date": "2026-11-13", "tags": ["41plus"], "gradient": "bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#450A0A]", "flipped": false, "cond": { "zh": "全年龄适用，每月至少存入 1 笔且当月零取款", "en": "All ages; at least 1 deposit/mo and zero withdrawals" }, "pitfall": { "zh": "只要当月不取款且存入 $1 即达标，规则非常简单。", "en": "Very simple \"rule\": 1 deposit + 0 withdrawals." } },
-    { "id": "r-boc", "bank": "Bank of China AU", "prodZh": "中国银行(澳洲) 网银储蓄/定存", "prodEn": "Online Saver & Term Deposit", "rate": 5.15, "base": 0.65, "capNum": 500000, "capText": "$500,000", "date": "2026-11-15", "tags": ["41plus", "intro", "no_hoops"], "gradient": "bg-gradient-to-br from-[#991B1B] via-[#7F1D1D] to-[#450A0A]", "flipped": false, "cond": { "zh": "中文网点与客服友好，新客网银储蓄推广期或定存锁定利率", "en": "Bilingual branch support; new-customer Online Saver intro & TD rates" }, "pitfall": { "zh": "常规活期利率低于数字银行，更适合新客优惠期或定期存款。", "en": "Standard ongoing saver rate is lower; best for intro or Term Deposits." } },
-    { "id": "r-hsbc", "bank": "HSBC", "prodZh": "⚠️ 个人业务逐步关停·已停新户", "prodEn": "Retail Banking Wind-Down (Closed to New)", "rate": 0.0, "base": 0.0, "capNum": 0, "capText": "已停新户", "date": "2026-07-31", "closedRetail": true, "tags": [], "gradient": "bg-gradient-to-br from-[#4B5563] via-[#374151] to-[#1F2937]", "flipped": false, "cond": { "zh": "HSBC 澳洲已宣布分阶段关闭个人零售银行业务，不再接受新开户", "en": "HSBC Australia announced phased retail wind-down; closed to new retail applicants" }, "pitfall": { "zh": "仅存量老客户按官方通知过渡，新储蓄资金请勿再考虑汇丰个人账户。", "en": "Existing customers follow transition notices; do not apply for new retail accounts." } }
-  ],
-  "rbaEvents": [
-    { "date": "2026-12-08", "tag": { "zh": "RBA 议息日", "en": "RBA Decision" }, "badgeClass": "bg-sky-100 text-sky-800", "title": { "zh": "澳洲联储 12 月现金利率决议 (14:30 AEDT)", "en": "RBA December Cash Rate Announcement (14:30 AEDT)" }, "desc": { "zh": "市场预期维持 3.60% 或小幅下调，议息后 3 天内关注四大行变动。", "en": "Market watching 3.60% hold vs cut; monitor Big 4 moves within 3 days." } },
-    { "date": "2026-11-23", "tag": { "zh": "已生效", "en": "Effective" }, "badgeClass": "bg-emerald-100 text-emerald-800", "title": { "zh": "Bendigo Bank Reward Saver 调整至 5.35%", "en": "Bendigo Bank Reward Saver adjusted to 5.35%" }, "desc": { "zh": "计息上限 $250,000，需满足当月余额净增长条件。", "en": "Balance cap $250,000; monthly net balance growth required." } },
-    { "date": "2026-11-13", "tag": { "zh": "已生效", "en": "Effective" }, "badgeClass": "bg-emerald-100 text-emerald-800", "title": { "zh": "Westpac / ING / ANZ Plus / CommBank / NAB 利率更新", "en": "Big 4 & ING November Rate Effective Date" }, "desc": { "zh": "Westpac Life 维持 6.20% ($30k 上限)，ING 维持 6.00% ($100k 上限)。", "en": "Westpac Life holds 6.20% ($30k cap); ING holds 6.00% ($100k cap)." } },
-    { "date": "2026-11-09", "tag": { "zh": "已生效", "en": "Effective" }, "badgeClass": "bg-emerald-100 text-emerald-800", "title": { "zh": "AMP Bank GO Save 零条件 5.75% 生效", "en": "AMP Bank GO Save No-Hoops 5.75% Effective" }, "desc": { "zh": "无需每月刷卡或强制增长，适合父母或大额资金省心停泊。", "en": "No monthly spend or growth hoops; ideal for parents & large balances." } }
-  ]
+  version: '2.2.0',
+  updatedAt: '2026-12-02',
+  initialWalletCards: [],
+  rateCards: [],
+  rbaEvents: []
 };
 
 function saveLocalState() {
   try {
-    localStorage.setItem('au_rateguard_v22_state', JSON.stringify({
-      walletCards,
-      syncMode,
-      lang
-    }));
+    localStorage.setItem('au_rateguard_v22_state', JSON.stringify({ walletCards, syncMode, lang }));
   } catch (e) {}
 }
 
@@ -1521,13 +1672,11 @@ async function bootApp() {
       }
     }
   } catch (e) {}
-
   if (!loaded) {
     INITIAL_WALLET_CARDS = FALLBACK_RULES.initialWalletCards || [];
     rateCards = FALLBACK_RULES.rateCards || [];
     rbaEvents = FALLBACK_RULES.rbaEvents || [];
   }
-
   walletCards = JSON.parse(JSON.stringify(INITIAL_WALLET_CARDS));
   loadLocalState();
   syncCopy();
